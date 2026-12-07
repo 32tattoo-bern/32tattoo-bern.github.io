@@ -625,11 +625,12 @@
     var en = document.documentElement.lang === 'en';
     var box = document.createElement('div'); box.className = 'egg'; box.setAttribute('role', 'status');
     box.innerHTML = '<div class="eggcar"><p>' + (en ? 'By the way: 32 is not the house number. It is the ’32 Ford.' : 'Übrigens: 32 ist nicht die Hausnummer. Es ist der 32er Ford.') + '</p>' +
-      /* 32er Ford Highboy: gechopptes 3-Fenster-Coupé ohne Kotflügel, offener Flathead V8, Lakes Pipes. Masse in Zoll, Radstand 106. */
+      /* 32er Ford Highboy: gechopptes 3-Fenster-Coupé ohne Kotflügel, offener Flathead V8, Lakes Pipes, Flammen. Masse in Zoll, Radstand 106. */
       '<svg viewBox="3 7 158 71" width="380" height="171" aria-hidden="true"><defs><linearGradient id="eggbody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D2463D"/><stop offset=".45" stop-color="#C23028"/>' +
       '<stop offset="1" stop-color="#9C241D"/></linearGradient><linearGradient id="eggchrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#c9ccd0"/>' +
       '<stop offset=".55" stop-color="#8d9196"/><stop offset="1" stop-color="#e3e5e8"/></linearGradient><linearGradient id="eggglass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9f3f5"/>' +
-      '<stop offset="1" stop-color="#9fb9c0"/></linearGradient></defs><ellipse cx="84" cy="75.2" rx="76" ry="1.8" fill="#000" opacity=".2"/><g fill="none" stroke-linecap="round">' +
+      '<stop offset="1" stop-color="#9fb9c0"/></linearGradient><linearGradient id="eggflame" gradientUnits="userSpaceOnUse" x1="105" y1="0" x2="68" y2="0"><stop offset="0" stop-color="#FFE066"/><stop offset=".45" stop-color="#F9B233"/>' +
+      '<stop offset="1" stop-color="#EE6A1E"/></linearGradient></defs><ellipse cx="84" cy="75.2" rx="76" ry="1.8" fill="#000" opacity=".2"/><g fill="none" stroke-linecap="round">' +
       '<path d="M146 59.9 L113 58.6 L146 63.3" stroke="#8d9196" stroke-width="1"/><path d="M142.6 61 L140.4 54.5" stroke="#c9ccd0" stroke-width="1.5"/><path d="M42 56.8 L69 58 L42 60.6" stroke="#444" stroke-width="1"/></g>' +
       '<g class="eggbody"><g transform="rotate(1.3 40 58.5) translate(0 3)"><rect x="138.4" y="24.6" width="4" height="25" fill="#262626"/>' +
       '<path d="M132.6 33 Q137.5 32 139.4 27.5" fill="none" stroke="#222" stroke-width="1.5" stroke-linecap="round"/><rect x="109.5" y="36.5" width="25" height="12" rx="1" fill="#33363a"/>' +
@@ -650,9 +651,11 @@
       '<path d="M24 31 C28 27 33 25 39 24.2 L103 24.2" fill="none" stroke="#E0564C" stroke-width=".6" stroke-linecap="round" opacity=".7"/>' +
       '<path d="M68.5 20.6 V13.9 Q68.5 12.1 70.3 12.1 H93 Q94.6 12.1 94.9 13.6 L96.3 20.6 Z" fill="#20262a"/><path d="M69.3 20.6 V14 Q69.3 12.9 70.5 12.9 H92.8 Q93.9 12.9 94.1 13.9 L95.4 20.6 Z" fill="url(#eggglass)" opacity=".9"/>' +
       '<path d="M83.5 20.6 Q84 16.4 88.8 16.2" fill="none" stroke="#20262a" stroke-width="1"/><path d="M72 20.6 V16.4 Q72 14.6 74 14.6 H76.5 V20.6 Z" fill="#20262a" opacity=".75"/>' +
-      '<path d="M79.4 13.1 L75.6 20.4 M82.2 13.1 L78.4 20.4" stroke="#fff" stroke-width=".6" opacity=".55"/><path d="M67 10.4 V47.2 H98.2 V21.2" fill="none" stroke="#8E1F19" stroke-width=".45"/>' +
-      '<rect x="91.2" y="25.6" width="4" height="1.1" rx=".55" fill="url(#eggchrome)" stroke="#777" stroke-width=".2"/><rect x="66.3" y="27" width="1.4" height="2" rx=".4" fill="url(#eggchrome)"/>' +
-      '<rect x="66.3" y="40" width="1.4" height="2" rx=".4" fill="url(#eggchrome)"/><text x="82.5" y="41.5" text-anchor="middle" font-family="Raleway,Arial,sans-serif" font-weight="800" font-size="13" fill="#F6ECD9">32</text>' +
+      '<path d="M79.4 13.1 L75.6 20.4 M82.2 13.1 L78.4 20.4" stroke="#fff" stroke-width=".6" opacity=".55"/>' +
+      '<path d="M105 24.7 C97 24.2 88 28.6 72 26.4 C82 29.6 88 28.4 93 31.4 C89 30.2 85 33.6 78.5 32.3 C85 35.3 89 33.7 94.5 36.6 C88 34.6 80 40 69 37.5 C79 41.6 88 39.4 95 42.1 C91 41 86 46 80.5 44.7 C88 47.5 97 47 105 47.4 Z" fill="url(#eggflame)" stroke="#FFF1B0" stroke-width=".3" stroke-linejoin="round"/>' +
+      '<path d="M67 10.4 V47.2 H98.2 V21.2" fill="none" stroke="#8E1F19" stroke-width=".45"/><rect x="91.2" y="25.6" width="4" height="1.1" rx=".55" fill="url(#eggchrome)" stroke="#777" stroke-width=".2"/>' +
+      '<rect x="66.3" y="27" width="1.4" height="2" rx=".4" fill="url(#eggchrome)"/><rect x="66.3" y="40" width="1.4" height="2" rx=".4" fill="url(#eggchrome)"/>' +
+      '<text x="51.5" y="36.6" text-anchor="middle" font-family="Raleway,Arial,sans-serif" font-weight="800" font-size="11.5" fill="#F6ECD9">32</text>' +
       '<ellipse cx="15.9" cy="41" rx=".9" ry="1.5" fill="#ff5a3c" stroke="#ddd" stroke-width=".3"/><path d="M105 21.7 L142.4 22.1 V24.7 L105 24.4 Z" fill="url(#eggbody)" stroke="#8E1F19" stroke-width=".4" stroke-linejoin="round"/>' +
       '<path d="M106 22.5 L141.8 22.9" stroke="#E0564C" stroke-width=".5" opacity=".8"/>' +
       '<path d="M142.2 22.2 Q142.4 21.5 144.6 21.5 Q147.9 21.6 148.5 24.2 L149.7 48.6 Q149.8 51.8 146.6 51.8 H142.2 Z" fill="url(#eggbody)" stroke="#8E1F19" stroke-width=".45" stroke-linejoin="round"/>' +
@@ -674,10 +677,10 @@
     if (still) box.classList.add('still');
     else {
       /* Räder drehen so schnell, wie das Auto fährt (hinten 31 Zoll, vorn 25 Zoll) */
-      var cw = box.querySelector('svg').getBoundingClientRect().width || 380, v = (window.innerWidth + 430) / 6;
+      var cw = box.querySelector('svg').getBoundingClientRect().width || 380, v = (window.innerWidth + 430) / 10;
       [].forEach.call(box.querySelectorAll('.eggwheel'), function (w) { w.style.animationDuration = (2 * Math.PI * (w.classList.contains('w2') ? 12.5 : 15.5) * cw / 158 / v).toFixed(2) + 's'; });
     }
-    setTimeout(function () { box.remove(); eggBusy = false; }, still ? 5000 : 6200);
+    setTimeout(function () { box.remove(); eggBusy = false; }, still ? 5000 : 10300);
   }
   document.addEventListener('keydown', function (e) {
     if (bkBox) { if (e.key === 'Escape') bkClose(); return; }
