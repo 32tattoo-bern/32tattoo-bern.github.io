@@ -587,6 +587,12 @@ a.logo svg{height:84px;width:auto;fill:#fff;stroke:var(--red);stroke-width:10;st
 #shop{scroll-margin-top:90px}
 .step .prose p{margin:0 0 12px}
 .step>p:last-child:has(>a:only-child){margin-top:auto;padding:8px 0}
+.bkpics{display:flex!important;flex-direction:row!important;flex-wrap:wrap;gap:8px;margin-top:8px}
+.bkpics button{border:0;padding:0;background:none;cursor:zoom-in;line-height:0}
+.bkpics img{width:96px;height:96px;object-fit:cover;border-radius:6px;border:1px solid rgba(0,0,0,.25)}
+.bkpics button.big{cursor:zoom-out;flex-basis:100%}
+.bkpics button.big img{width:auto;height:auto;max-width:100%;max-height:80vh;object-fit:contain}
+.bkpicbtn{align-self:flex-start;margin-top:6px}
 
 /* Rosa, Creme und Rot: Die Hauptfarbe ist hell, darum dunkle Schrift auf den rosa Flaechen */
 .nav a,.menu-btn{color:#151515}.menu-btn{border-color:#151515}

@@ -187,7 +187,7 @@
       var mine = st.book.filter(function (b) { return b.a === bkWho; }).sort(function (x, y) { return (x.d + x.t < y.d + y.t) ? -1 : 1; });
       h += '<div class="bktabs"><button type="button" class="pill" data-bk-tab="1" aria-pressed="' + (bkTab === 1) + '">' + t.tab1 + ' (' + mine.length + ')</button><button type="button" class="pill" data-bk-tab="2" aria-pressed="' + (bkTab === 2) + '">' + t.tab2 + '</button></div>';
       if (bkTab === 1) {
-        h += mine.length ? '<ul class="bklist">' + mine.map(function (b) { return '<li><div><b>' + esc(b.day) + ' · ' + esc(b.t) + '</b><span>' + esc(b.name) + ' · ' + esc(b.contact) + '</span>' + (b.idee ? '<span class="small">' + t.idea + ': ' + esc(b.idee) + '</span>' : '') + '</div><button type="button" class="btn2" data-bk-cancel="' + b.id + '">' + t.cancel + '</button></li>'; }).join('') + '</ul>' : '<p class="bkempty">' + t.none + '</p>';
+        h += mine.length ? '<ul class="bklist">' + mine.map(function (b) { return '<li><div><b>' + esc(b.day) + ' · ' + esc(b.t) + '</b><span>' + esc(b.name) + ' · ' + esc(b.contact) + '</span>' + (b.idee ? '<span class="small">' + t.idea + ': ' + esc(b.idee) + '</span>' : '') + (b.pics ? (BKPICS[b.id] ? '<span class="bkpics">' + BKPICS[b.id].map(function (u) { return '<button type="button" data-bk-zoom><img src="' + u + '" alt="' + (bkLang() === 'en' ? 'Reference picture' : 'Referenzbild') + '"></button>'; }).join('') + '</span>' : '<button type="button" class="linkbtn bkpicbtn" data-bk-pics="' + b.id + '">' + (bkLang() === 'en' ? 'Show pictures' : 'Bilder ansehen') + ' (' + b.pics + ')</button>') : '') + '</div><button type="button" class="btn2" data-bk-cancel="' + b.id + '">' + t.cancel + '</button></li>'; }).join('') + '</ul>' : '<p class="bkempty">' + t.none + '</p>';
       } else {
         var opts = function (sel) { var o = ''; for (var m = 9 * 60; m <= 21 * 60; m += 30) o += '<option' + (hm(m) === sel ? ' selected' : '') + '>' + hm(m) + '</option>'; return o; };
         h += '<p class="bkhint">' + t.hint + '</p><div class="bkweek">';
@@ -242,6 +242,8 @@
       if ((el = e.target.closest('[data-bk-add]'))) { bkSaveDay(el.closest('.bkday'), true); return; }
       if ((el = e.target.closest('[data-bk-del]'))) { bkSaveDay(el.closest('.bkday'), false, el.dataset.bkDel); return; }
       if ((el = e.target.closest('[data-bk-tab]'))) { bkTab = parseInt(el.dataset.bkTab, 10); bkDraw(); if (bkTab === 1) bkFresh(); return; }
+      if (LIVE && (el = e.target.closest('[data-bk-pics]'))) { fbLoadPics(el.dataset.bkPics); return; }
+      if ((el = e.target.closest('[data-bk-zoom]'))) { el.classList.toggle('big'); return; }
       if ((el = e.target.closest('[data-bk-cancel]'))) { if (LIVE) { fbCancel(el.dataset.bkCancel); return; } BK.cancel(el.dataset.bkCancel); bkDraw(); return; }
       if (LIVE && e.target.closest('[data-bk-signout]')) { fbSignOut(); return; }
       if (LIVE && e.target.closest('[data-bk-verified]')) { fbCheckVerified(); return; }
@@ -271,39 +273,51 @@
       fbReq(FS_URL + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'taken' }], where: { fieldFilter: { field: { fieldPath: 'd' }, op: 'GREATER_THAN_OR_EQUAL', value: fsStr(today) } }, limit: 2000 } }) }).then(function (rows) { m.taken = {}; (rows || []).forEach(function (r) { if (r.document) m.taken[r.document.name.split('/').pop()] = 1; }); })
     ]).then(function () { bkLoaded = true; }, function () { bkLoaded = true; });
   }
-  function fbBook(b) {
-    var id = fsId(b);
+  function fbBook(b, pics) {
+    var id = fsId(b); pics = pics || [];
+    var more = pics.map(function (d, i) { return { update: { name: fsDocName('pics', id + '_' + i), fields: { a: fsStr(b.a), b: fsStr(id), img: fsStr(d) } }, updateTransforms: [{ fieldPath: 'created', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }; });
     return fbReq(FS_URL + ':commit', { method: 'POST', body: JSON.stringify({ writes: [
       { update: { name: fsDocName('taken', id), fields: { a: fsStr(b.a), d: fsStr(b.d), t: fsStr(b.t) } }, currentDocument: { exists: false } },
       { update: { name: fsDocName('bookings', id), fields: { a: fsStr(b.a), d: fsStr(b.d), t: fsStr(b.t), day: fsStr(b.day), name: fsStr(b.name.slice(0, 80)), contact: fsStr(b.contact.slice(0, 120)), idee: fsStr((b.idee || '').slice(0, 1000)) } }, updateTransforms: [{ fieldPath: 'created', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }
-    ] }) });
+    ].concat(more).map(function (w) { if (pics.length && /\/bookings\//.test(w.update.name)) w.update.fields.pics = { integerValue: String(pics.length) }; return w; }) }) });
   }
   /* Der Artist erfährt per E-Mail von der Buchung (über FormSubmit, an seine Adresse oder sonst an die Shop-Adresse). */
   /* Versand über das eigene Google-Skript (formService 'gas'). Die Empfänger-Adressen stehen nur im Skript, die Seite schickt bloss den Artist-Schlüssel. */
+  /* Bild verkleinern (Handyfotos sind oft mehrere MB gross). Ergebnis: JPEG als Base64. */
+  function picShrink(f, maxPx, q) {
+    return new Promise(function (res) {
+      var raw = function () { if (f.size > 4 * 1024 * 1024) { res(null); return; } var r = new FileReader(); r.onload = function () { res({ name: f.name, type: f.type || 'image/jpeg', data: String(r.result).split(',')[1] || '' }); }; r.onerror = function () { res(null); }; r.readAsDataURL(f); };
+      try {
+        var url = URL.createObjectURL(f), im = new Image();
+        im.onload = function () {
+          try {
+            var k = Math.min(1, maxPx / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+            c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+            res({ name: (f.name || 'bild').replace(/\.[^.]*$/, '') + '.jpg', type: 'image/jpeg', data: c.toDataURL('image/jpeg', q).split(',')[1] || '' });
+          } catch (e) { raw(); }
+        };
+        im.onerror = function () { URL.revokeObjectURL(url); raw(); }; im.src = url;
+      } catch (e) { raw(); }
+    });
+  }
+  /* Referenzbilder für den Artist-Bereich: höchstens 3, je unter 680 000 Zeichen (Grenze der Datenbank). */
+  var PIC_MAX = 680000;
+  function picsForDb(fileInput) {
+    var files = fileInput && fileInput.files ? Array.prototype.slice.call(fileInput.files, 0, 3) : [];
+    return Promise.all(files.map(function (f) {
+      return picShrink(f, 1200, 0.75).then(function (p) { return p && p.type === 'image/jpeg' && p.data.length <= PIC_MAX ? p : picShrink(f, 900, 0.6); })
+        .then(function (p) { return p && p.type === 'image/jpeg' && p.data && p.data.length <= PIC_MAX ? p.data : null; });
+    })).then(function (list) { return list.filter(Boolean); }, function () { return []; });
+  }
   function gasSend(payload, fileInput) {
     var files = fileInput && fileInput.files ? Array.prototype.slice.call(fileInput.files, 0, 3) : [];
-    /* Handyfotos sind oft mehrere MB gross: vor dem Senden auf höchstens 1600 Pixel verkleinern. */
-    function shrink(f) {
-      return new Promise(function (res) {
-        var raw = function () { if (f.size > 4 * 1024 * 1024) { res(null); return; } var r = new FileReader(); r.onload = function () { res({ name: f.name, type: f.type || 'image/jpeg', data: String(r.result).split(',')[1] || '' }); }; r.onerror = function () { res(null); }; r.readAsDataURL(f); };
-        try {
-          var url = URL.createObjectURL(f), im = new Image();
-          im.onload = function () {
-            try {
-              var k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
-              c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-              res({ name: (f.name || 'bild').replace(/\.[^.]*$/, '') + '.jpg', type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.82).split(',')[1] || '' });
-            } catch (e) { raw(); }
-          };
-          im.onerror = function () { URL.revokeObjectURL(url); raw(); }; im.src = url;
-        } catch (e) { raw(); }
-      });
-    }
+    var shrink = function (f) { return picShrink(f, 1600, 0.82); };
     return Promise.all(files.map(shrink)).then(function (list) {
       payload.files = list.filter(Boolean);
       return fetch(CFG.mailEndpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
     }).then(function (r) { if (!r.ok) throw new Error('status ' + r.status); return r.json(); }).then(function (j) { if (!j || !j.ok) throw new Error('mail'); });
   }
+  var BKPICS = {};
   function fbNotify(b, fi) {
     try {
       if (CFG.formService === 'gas' && CFG.mailEndpoint) { var mm = /[^\s·]+@[^\s·]+/.exec(b.contact || ''); gasSend({ kind: 'buchung', artist: b.a, subject: 'Neues Vorgespräch: ' + b.day + ' ' + b.t + ' – ' + b.name, reply: mm ? mm[0] : '', fields: { Artist: (CFG.artists[b.a] || {}).name || '', Tag: b.day, Zeit: b.t, Name: b.name, Kontakt: b.contact, Idee: b.idee || '-' } }, fi).catch(function () {}); return; }
@@ -327,7 +341,7 @@
   }
   function fbLoadMine() {
     return fbReq(FS_URL + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'bookings' }], where: { fieldFilter: { field: { fieldPath: 'a' }, op: 'EQUAL', value: fsStr(bkWho) } }, limit: 500 } }) }, true).then(function (rows) {
-      var today = isoDay(new Date()); BK.get().book = (rows || []).filter(function (r) { return r.document; }).map(function (r) { var f = r.document.fields || {}, g = function (n) { return (f[n] || {}).stringValue || ''; }; return { id: r.document.name.split('/').pop(), a: g('a'), d: g('d'), t: g('t'), day: g('day'), name: g('name'), contact: g('contact'), idee: g('idee') }; }).filter(function (b) { return b.d >= today; });
+      var today = isoDay(new Date()); BK.get().book = (rows || []).filter(function (r) { return r.document; }).map(function (r) { var f = r.document.fields || {}, g = function (n) { return (f[n] || {}).stringValue || ''; }; return { id: r.document.name.split('/').pop(), a: g('a'), d: g('d'), t: g('t'), day: g('day'), name: g('name'), contact: g('contact'), idee: g('idee'), pics: parseInt((f.pics || {}).integerValue || '0', 10) || 0 }; }).filter(function (b) { return b.d >= today; });
     });
   }
   function fbLogin(form, act) {
@@ -357,9 +371,16 @@
     var av = BK.get().avail[k], f = {}; Object.keys(av).forEach(function (wd) { f[wd] = { arrayValue: { values: av[wd].map(fsStr) } }; });
     return fbReq(FS_URL + '/avail/' + k, { method: 'PATCH', body: JSON.stringify({ fields: { slots: { mapValue: { fields: f } } } }) }, true);
   }
+  /* Referenzbilder einer Buchung erst laden, wenn der Artist sie ansehen will. */
+  function fbLoadPics(id) {
+    var b = BK.get().book.filter(function (x) { return x.id === id; })[0]; if (!b || !b.pics) return;
+    var jobs = []; for (var i = 0; i < b.pics; i++) jobs.push(fbReq(FS_URL + '/pics/' + encodeURIComponent(id + '_' + i), {}, true).then(function (d) { var v = ((d.fields || {}).img || {}).stringValue; return v ? 'data:image/jpeg;base64,' + v : null; }, function () { return null; }));
+    fbBusy(true, ''); Promise.all(jobs).then(function (list) { BKPICS[id] = list.filter(Boolean); fbBusy(false, BKPICS[id].length ? '' : BKT[bkLang()].netFail); });
+  }
   function fbCancel(id) {
     fbBusy(true, '');
-    fbReq(FS_URL + ':commit', { method: 'POST', body: JSON.stringify({ writes: [{ delete: fsDocName('bookings', id) }, { delete: fsDocName('taken', id) }] }) }, true)
+    var bc = BK.get().book.filter(function (x) { return x.id === id; })[0], dels = []; for (var pi = 0; bc && pi < (bc.pics || 0); pi++) dels.push({ delete: fsDocName('pics', id + '_' + pi) });
+    fbReq(FS_URL + ':commit', { method: 'POST', body: JSON.stringify({ writes: [{ delete: fsDocName('bookings', id) }, { delete: fsDocName('taken', id) }].concat(dels) }) }, true)
       .then(function () { BK.cancel(id); delete BK.get().taken[id]; fbBusy(false, ''); }, function () { fbBusy(false, BKT[bkLang()].netFail); });
   }
   if (LIVE) fbLoad().then(function () { $all('form[data-form="termin"]').forEach(function (f) { if (!f.hidden) renderSlots(f); }); });
@@ -474,10 +495,13 @@
       $all('[data-cal]', form.parentNode).forEach(function (cal) { cal.hidden = !(talk && ar && ar.booking); if (!cal.hidden) cal.setAttribute('href', ar.booking); });
       if (BOOK && talk && slot) {
         var sh = form.querySelector('[name=slot]'), bk = { a: sh.dataset.k, d: sh.dataset.iso, t: sh.dataset.t, day: sh.dataset.day, name: val(form, 'name'), contact: kon, idee: val(form, 'idee') }, fiB = form.querySelector('[name=referenz]');
-        if (fiB && fiB.files && fiB.files.length && bk.idee.length < 800) bk.idee = (bk.idee ? bk.idee + ' ' : '') + (en ? '[Reference picture sent by e-mail]' : '[Referenzbild kommt per E-Mail]');
         if (DEMO) { bkBooked(form, BK.add(bk)); return; }
         var sb = form.querySelector('button[type=submit]'), se = form.querySelector('.err'); sb.disabled = true; sb.textContent = t.sending;
-        fbBook(bk).then(function () { BK.get().taken[bk.a + '_' + bk.d + '_' + bk.t] = 1; fbNotify(bk, fiB); bkBooked(form, bk); })
+        var hasImg = !!(fiB && fiB.files && fiB.files.length), mailHint = function () { if (hasImg && bk.idee.length < 800) bk.idee = (bk.idee ? bk.idee + ' ' : '') + (en ? '[Reference picture sent by e-mail]' : '[Referenzbild kommt per E-Mail]'); };
+        picsForDb(fiB).then(function (pics) {
+          if (!pics.length) { mailHint(); return fbBook(bk, []); }
+          return fbBook(bk, pics).catch(function (er) { if (er && er.status === 409) throw er; mailHint(); return fbBook(bk, []); });
+        }).then(function () { BK.get().taken[bk.a + '_' + bk.d + '_' + bk.t] = 1; fbNotify(bk, fiB); bkBooked(form, bk); })
           .catch(function (er) {
             if (er && er.status === 409) { se.textContent = BKT[en ? 'en' : 'de'].gone; fbLoad().then(function () { renderSlots(form); }); }
             else { se.textContent = t.fail; showResult(form, to, subj, body); }
