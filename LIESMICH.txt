@@ -27,13 +27,13 @@ Vor dem Aufschalten noch zu erledigen
 2. assets/config.js: «wait» pro Artist ausfüllen (Text für «Nächster freier Termin»). Ohne Text wird die Zeile nicht angezeigt.
 3. Formular: Anfragen und Buchungen werden über ein eigenes Google-Skript verschickt (mailEndpoint in assets/config.js).
    Die Empfänger-Adressen stehen im Skript selbst, nicht in der Website.
-4. impressum.html und en/impressum.html: Inhaber, Rechtsform und Datenschutzerklärung ergänzen.
+4. impressum.html und en/impressum.html: Datenschutzerklärung juristisch gegenlesen lassen. Bei einem Wechsel des Hostings den Abschnitt «Besuch der Website» anpassen.
 5. Infos, «Was kostet ein Tattoo?»: Richtpreise vom Shop bestätigen lassen.
 6. Schriftzug «32 Tattoo»: aus einem Foto nachgezeichnet. Wenn es die Originaldatei gibt, ersetzen.
 7. Bilder: Die neuesten Tattoo-Bilder stammen von den Instagram-Profilen der Artists. Einverständnis der Artists einholen.
    Keenan: Porträt und mehr Tattoo-Bilder fehlen noch.
 8. Englische Texte gegenlesen (übersetzt von Claude).
-9. Schrift: Raleway wird von Google Fonts geladen. Wer das aus Datenschutzgründen nicht will, hostet die Schrift selbst.
+9. Schrift: Raleway liegt im Ordner assets/fonts und wird nicht von Google geladen.
 
 Versteckte Extras (Easter Eggs)
 «32», «1997», «ink» oder «dia» auf der Tastatur tippen. Am Handy: dreimal auf «32Tattoo» oder das © im Fussbereich,
