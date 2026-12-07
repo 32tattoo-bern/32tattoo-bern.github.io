@@ -24,10 +24,9 @@ Inhalt
 Vor dem Aufschalten noch zu erledigen
 1. assets/config.js: Die Zeiten für das 15-Minuten-Vorgespräch sind BEISPIELE. Pro Artist die echten Zeiten eintragen
    oder den Link zur Kalender-Buchungsseite (booking).
-2. assets/config.js: «wait» pro Artist ausfüllen (Text für «Nächster freier Termin»), sonst steht ein Platzhalter.
-3. Formular: Anfragen gehen über den Dienst FormSubmit an 32tattoobern@gmail.com. Beim allerersten Absenden kommt
-   eine Bestätigungs-Mail an diese Adresse. Erst nach dem Klick auf den Link darin werden Anfragen zugestellt.
-   Wer lieber einen eigenen Formular-Versand nutzt: formEndpoint in assets/config.js ersetzen.
+2. assets/config.js: «wait» pro Artist ausfüllen (Text für «Nächster freier Termin»). Ohne Text wird die Zeile nicht angezeigt.
+3. Formular: Anfragen und Buchungen werden über ein eigenes Google-Skript verschickt (mailEndpoint in assets/config.js).
+   Die Empfänger-Adressen stehen im Skript selbst, nicht in der Website.
 4. impressum.html und en/impressum.html: Inhaber, Rechtsform und Datenschutzerklärung ergänzen.
 5. Infos, «Was kostet ein Tattoo?»: Richtpreise vom Shop bestätigen lassen.
 6. Schriftzug «32 Tattoo»: aus einem Foto nachgezeichnet. Wenn es die Originaldatei gibt, ersetzen.

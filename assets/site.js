@@ -335,8 +335,8 @@
   if (LIVE) fbLoad().then(function () { $all('form[data-form="termin"]').forEach(function (f) { if (!f.hidden) renderSlots(f); }); });
 
   var DAYS = { de: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] };
-  var SLOT_TXT = { de: { pick: 'Wähle oben zuerst deinen Artist, dann siehst du die freien Zeiten.', none: 'Für diesen Artist sind noch keine Zeiten hinterlegt. Schreib deine Wunschzeit ins Feld oben.', need: 'Bitte wähle einen Zeitslot für das Vorgespräch.' },
-                   en: { pick: 'Pick your artist above first to see the available times.', none: 'No times are set up for this artist yet. Please write your preferred time in the field above.', need: 'Please pick a time slot for the short call.' } };
+  var SLOT_TXT = { de: { pick: 'Wähle oben zuerst deinen Artist, dann siehst du die freien Zeiten.', none: 'Im Moment sind hier keine Zeiten frei. Schreib deine Wunschzeit ins Feld «Deine Idee».', need: 'Bitte wähle einen Zeitslot für das Vorgespräch.' },
+                   en: { pick: 'Pick your artist above first to see the available times.', none: 'There are no free times here at the moment. Please write your preferred time in the field «Your idea».', need: 'Please pick a time slot for the short call.' } };
   function mkPill(label, pressed) { var b = document.createElement('button'); b.type = 'button'; b.className = 'pill'; b.textContent = label; b.setAttribute('aria-pressed', pressed ? 'true' : 'false'); return b; }
   function renderSlots(form, dayIdx) {
     var box = form.querySelector('[data-slots]'); if (!box) return;
@@ -528,7 +528,7 @@
   }
   if (PREVIEW) { window.addEventListener('hashchange', route); route(); }
 
-  $all('[data-wait]').forEach(function (el) { var a = CFG.artists[el.dataset.wait]; if (a && a.wait) el.querySelector('span').textContent = a.wait; });
+  $all('[data-wait]').forEach(function (el) { var a = CFG.artists[el.dataset.wait]; if (a && a.wait) { el.querySelector('span').textContent = a.wait; el.hidden = false; } });
   if (EP) { $all('[data-upload]').forEach(function (x) { x.hidden = false; }); $all('form[data-form="termin"] button[type=submit]').forEach(function (b) { b.textContent = TXT[langOf(b)].send; }); }
   /* Easter Egg: «32» tippen oder dreimal schnell auf «32Tattoo» im Seitenfuss tippen. Der Name kommt vom 32er Ford, nicht von der Hausnummer. */
   var eggBusy = false, eggKeys = '', eggTaps = [];

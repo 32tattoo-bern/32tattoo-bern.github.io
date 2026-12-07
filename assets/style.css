@@ -129,7 +129,7 @@ input[type=text],input[type=email],input[type=tel],textarea{width:100%;min-heigh
 .err{color:var(--link);font-weight:700}
 
 /* Footer */
-.site-footer{background:var(--red);padding:56px 32px;text-align:center;color:#fff}
+.site-footer{background:var(--red);padding:56px 32px;text-align:center;color:#fff;border-top:1px solid rgba(0,0,0,.2)}
 .site-footer a{color:#fff}
 .site-footer p{margin:0 0 10px}
 .quickbar{display:none}
@@ -147,7 +147,8 @@ input[type=text],input[type=email],input[type=tel],textarea{width:100%;min-heigh
   .member .pic{flex-basis:130px}.member .pic img,.member .pic .ph{width:130px}
   .h{padding:40px 0}
   section{padding-bottom:64px}
-  body{padding-bottom:66px}
+  body{padding-bottom:0}
+  .site-footer{padding-bottom:122px}
   .quickbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid #000;z-index:30}
   .quickbar a{min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:700;color:#000;text-decoration:none}
   .quickbar a+a{border-left:1px solid #000}
@@ -166,7 +167,7 @@ input[type=text],input[type=email],input[type=tel],textarea{width:100%;min-heigh
 .acard .cap span{font-size:14px}
 .acard:hover{color:#fff}
 .acard:hover .cap{background:var(--red)}
-.agrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.agrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
 .scroller{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px;scrollbar-width:thin}
 .scroller>*{flex:0 0 min(300px,78vw);scroll-snap-align:start;min-width:0}
 .scroll-btns{margin-top:16px}
@@ -498,6 +499,7 @@ details.mini .prices h2{font-size:18px}
 .hero2 .bg::after{background:rgba(0,0,0,.52)}
 .hero2 .wrap{display:flex;flex-direction:column;align-items:center;padding-top:56px}
 .hero2 .row,.hero2 .status{justify-content:center}
+@media (max-width:560px){.hero2 .status{display:block;text-align:center}.hero2 .status .dot{display:inline-block;margin-right:8px}}
 .lettering{margin:0 0 14px;width:min(680px,86vw);color:#fff;filter:drop-shadow(0 4px 16px rgba(0,0,0,.75))}
 .lettering svg{display:block;width:100%;height:auto;fill:currentColor}
 @media (max-width:860px){.hero2 .bg{grid-template-columns:1fr}.hero2 .slot:nth-child(n+2){display:none}.hero2 .wrap{padding-top:40px}}
