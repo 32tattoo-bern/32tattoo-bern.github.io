@@ -3,7 +3,7 @@
   'use strict';
   var CFG = window.SITE_CONFIG || { studioEmail: '', artists: {} };
   var PREVIEW = !!window.SITE_PREVIEW;
-  var EP = PREVIEW ? '' : (CFG.formEndpoint || '');   /* in der Vorschau wird nie gesendet */
+  var EP = PREVIEW ? '' : (CFG.formService === 'gas' ? (CFG.mailEndpoint || '') : (CFG.formEndpoint || ''));   /* in der Vorschau wird nie gesendet */
   var TXT = {
     de: { open: 'Heute offen bis ', closed: 'Jetzt geschlossen', opens: 'öffnet ', today: 'heute', at: ' um ',
           days: ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'],
@@ -265,8 +265,18 @@
     ] }) });
   }
   /* Der Artist erfährt per E-Mail von der Buchung (über FormSubmit, an seine Adresse oder sonst an die Shop-Adresse). */
+  /* Versand über das eigene Google-Skript (formService 'gas'). Die Empfänger-Adressen stehen nur im Skript, die Seite schickt bloss den Artist-Schlüssel. */
+  function gasSend(payload, fileInput) {
+    var files = fileInput && fileInput.files ? Array.prototype.slice.call(fileInput.files, 0, 3) : [], total = 0;
+    files = files.filter(function (f) { total += f.size; return total <= 6 * 1024 * 1024; });
+    return Promise.all(files.map(function (f) { return new Promise(function (res) { var r = new FileReader(); r.onload = function () { res({ name: f.name, type: f.type, data: String(r.result).split(',')[1] || '' }); }; r.onerror = function () { res(null); }; r.readAsDataURL(f); }); })).then(function (list) {
+      payload.files = list.filter(Boolean);
+      return fetch(CFG.mailEndpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+    }).then(function (r) { if (!r.ok) throw new Error('status ' + r.status); return r.json(); }).then(function (j) { if (!j || !j.ok) throw new Error('mail'); });
+  }
   function fbNotify(b) {
     try {
+      if (CFG.formService === 'gas' && CFG.mailEndpoint) { var mm = /[^\s·]+@[^\s·]+/.exec(b.contact || ''); gasSend({ kind: 'buchung', artist: b.a, subject: 'Neues Vorgespräch: ' + b.day + ' ' + b.t + ' – ' + b.name, reply: mm ? mm[0] : '', fields: { Artist: (CFG.artists[b.a] || {}).name || '', Tag: b.day, Zeit: b.t, Name: b.name, Kontakt: b.contact, Idee: b.idee || '-' } }).catch(function () {}); return; }
       var ar = CFG.artists[b.a], to = (ar && ar.email) || CFG.studioEmail; if (!to || CFG.formService !== 'formsubmit') return;
       fetch('https://formsubmit.co/ajax/' + encodeURIComponent(to), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ _subject: 'Neues Vorgespräch: ' + b.day + ' ' + b.t + ' – ' + b.name, _template: 'table', _captcha: 'false', Artist: ar.name, Tag: b.day, Zeit: b.t, Name: b.name, Kontakt: b.contact, Idee: b.idee || '-' }) }).catch(function () {});
     } catch (e) {}
@@ -451,6 +461,7 @@
       function failed() { errEl.textContent = t.fail; showResult(form, to, subj, body); }
       function reset() { btn.disabled = false; btn.textContent = t.send; }
       btn.disabled = true; btn.textContent = t.sending;
+      if (CFG.formService === 'gas') { gasSend({ kind: talk ? 'vorgespraech' : 'termin', artist: key || '', subject: subj, reply: val(form, 'mail'), fields: { Name: fields.Name, Kontakt: fields.Kontakt, Artist: fields.Artist, Art: fields.Art, Slot: fields.Slot, Idee: fields.Idee } }, fi).then(done, failed).then(reset); return; }
       if (CFG.formService === 'formsubmit' && hasFiles) {
         /* Mit Bild: normales Formular in einen unsichtbaren Rahmen senden (Dateien gehen nicht per JSON). */
         var fr = document.createElement('iframe'); fr.name = 'send32'; fr.hidden = true; fr.title = 'send'; document.body.appendChild(fr);
