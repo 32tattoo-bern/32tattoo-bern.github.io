@@ -165,7 +165,19 @@
       '<p class="row"><button type="button" class="btn" data-bk-again>' + t.again + '</button>' + (LIVE ? '' : '<button type="button" class="btn2" data-bk-open="' + b.a + '">' + t.see + '</button>') + '</p>';
     form.hidden = true; p.hidden = false; p.setAttribute('tabindex', '-1'); p.focus();
   }
-  var bkBox = null, bkWho = '', bkTab = 1;
+  var bkBox = null, bkWho = '', bkTab = 1, bkAsk = '';
+  /* Absage: Der Kunde wird nicht automatisch informiert. Darum zeigt der Artist-Bereich vor dem Absagen fertige Nachrichten (SMS, WhatsApp, Anruf, E-Mail). */
+  function bkCancelPanel(b) {
+    var en = bkLang() === 'en', who = (CFG.artists[b.a] || {}).name || '', parts = String(b.contact || '').split(' · '), tel = (parts[0] || '').replace(/[^0-9+]/g, ''), mail = (/[^\s·]+@[^\s·]+/.exec(b.contact || '') || [''])[0];
+    if (/^00/.test(tel)) tel = '+' + tel.slice(2); else if (/^0/.test(tel)) tel = '+41' + tel.slice(1); else if (tel && tel[0] !== '+') tel = '+' + tel;
+    if (tel.replace(/\D/g, '').length < 9) tel = '';
+    var msg = en ? 'Hi ' + b.name + ', this is ' + who + ' from 32 Tattoo. Sorry, I have to cancel our call on ' + b.day + ' at ' + b.t + '. Please book a new time on our website or call the shop: 031 311 00 67. See you soon!'
+                 : 'Hoi ' + b.name + ', hier ist ' + who + ' vom 32 Tattoo. Leider muss ich unser Vorgespräch vom ' + b.day + ' um ' + b.t + ' absagen. Buch dir bitte auf unserer Website eine neue Zeit oder ruf im Shop an: 031 311 00 67. Sorry und bis bald!';
+    var q = encodeURIComponent(msg), h = '<div class="bkask"><p><b>' + (en ? 'Tell the client first' : 'Sag zuerst dem Kunden Bescheid') + '</b><br><span class="small">' + (en ? 'The client is not informed automatically. The message is already written, you only have to send it.' : 'Der Kunde wird nicht automatisch informiert. Die Nachricht ist schon geschrieben, du musst sie nur noch senden.') + '</span></p><p class="row">';
+    if (tel) h += '<a class="btn2" href="sms:' + tel + '?&body=' + q + '">SMS</a><a class="btn2" href="https://wa.me/' + tel.replace(/\D/g, '') + '?text=' + q + '" target="_blank" rel="noopener">WhatsApp</a><a class="btn2" href="tel:' + tel + '">' + (en ? 'Call' : 'Anrufen') + '</a>';
+    if (mail) h += '<a class="btn2" href="mailto:' + esc(mail) + '?subject=' + encodeURIComponent(en ? 'Your call with 32 Tattoo' : 'Dein Vorgespräch bei 32 Tattoo') + '&body=' + q + '">E-Mail</a>';
+    return h + '</p><p class="row"><button type="button" class="btn" data-bk-cancel-yes="' + b.id + '">' + (en ? 'Cancel the appointment now' : 'Termin jetzt absagen') + '</button><button type="button" class="linkbtn" data-bk-cancel-no>' + (en ? 'Keep it' : 'Doch nicht') + '</button></p></div>';
+  }
   function bkClose() { if (bkBox) bkBox.remove(); bkBox = null; document.documentElement.classList.remove('bkon'); $all('form[data-form="termin"]').forEach(function (f) { if (!f.hidden) renderSlots(f); }); }
   function bkDraw() {
     var t = BKT[bkLang()], st = BK.get(), h = '<div class="bkin"><div class="bkhead"><div><h2>' + t.title + (LIVE ? '' : ' <span>' + t.sub + '</span>') + '</h2></div><button type="button" class="btn2" data-bk-close>' + t.back + '</button></div>';
@@ -187,7 +199,7 @@
       var mine = st.book.filter(function (b) { return b.a === bkWho; }).sort(function (x, y) { return (x.d + x.t < y.d + y.t) ? -1 : 1; });
       h += '<div class="bktabs"><button type="button" class="pill" data-bk-tab="1" aria-pressed="' + (bkTab === 1) + '">' + t.tab1 + ' (' + mine.length + ')</button><button type="button" class="pill" data-bk-tab="2" aria-pressed="' + (bkTab === 2) + '">' + t.tab2 + '</button></div>';
       if (bkTab === 1) {
-        h += mine.length ? '<ul class="bklist">' + mine.map(function (b) { return '<li><div><b>' + esc(b.day) + ' · ' + esc(b.t) + '</b><span>' + esc(b.name) + ' · ' + esc(b.contact) + '</span>' + (b.idee ? '<span class="small">' + t.idea + ': ' + esc(b.idee) + '</span>' : '') + (b.pics ? (BKPICS[b.id] ? '<span class="bkpics">' + BKPICS[b.id].map(function (u) { return '<button type="button" data-bk-zoom><img src="' + u + '" alt="' + (bkLang() === 'en' ? 'Reference picture' : 'Referenzbild') + '"></button>'; }).join('') + '</span>' : '<button type="button" class="linkbtn bkpicbtn" data-bk-pics="' + b.id + '">' + (bkLang() === 'en' ? 'Show pictures' : 'Bilder ansehen') + ' (' + b.pics + ')</button>') : '') + '</div><button type="button" class="btn2" data-bk-cancel="' + b.id + '">' + t.cancel + '</button></li>'; }).join('') + '</ul>' : '<p class="bkempty">' + t.none + '</p>';
+        h += mine.length ? '<ul class="bklist">' + mine.map(function (b) { return '<li><div><b>' + esc(b.day) + ' · ' + esc(b.t) + '</b><span>' + esc(b.name) + ' · ' + esc(b.contact) + '</span>' + (b.idee ? '<span class="small">' + t.idea + ': ' + esc(b.idee) + '</span>' : '') + (b.pics ? (BKPICS[b.id] ? '<span class="bkpics">' + BKPICS[b.id].map(function (u) { return '<button type="button" data-bk-zoom><img src="' + u + '" alt="' + (bkLang() === 'en' ? 'Reference picture' : 'Referenzbild') + '"></button>'; }).join('') + '</span>' : '<button type="button" class="linkbtn bkpicbtn" data-bk-pics="' + b.id + '">' + (bkLang() === 'en' ? 'Show pictures' : 'Bilder ansehen') + ' (' + b.pics + ')</button>') : '') + (bkAsk === b.id ? bkCancelPanel(b) : '') + '</div>' + (bkAsk === b.id ? '' : '<button type="button" class="btn2" data-bk-cancel="' + b.id + '">' + t.cancel + '</button>') + '</li>'; }).join('') + '</ul>' : '<p class="bkempty">' + t.none + '</p>';
       } else {
         var opts = function (sel) { var o = ''; for (var m = 9 * 60; m <= 21 * 60; m += 30) o += '<option' + (hm(m) === sel ? ' selected' : '') + '>' + hm(m) + '</option>'; return o; };
         h += '<p class="bkhint">' + t.hint + '</p><div class="bkweek">';
@@ -244,7 +256,9 @@
       if ((el = e.target.closest('[data-bk-tab]'))) { bkTab = parseInt(el.dataset.bkTab, 10); bkDraw(); if (bkTab === 1) bkFresh(); return; }
       if (LIVE && (el = e.target.closest('[data-bk-pics]'))) { fbLoadPics(el.dataset.bkPics); return; }
       if ((el = e.target.closest('[data-bk-zoom]'))) { el.classList.toggle('big'); return; }
-      if ((el = e.target.closest('[data-bk-cancel]'))) { if (LIVE) { fbCancel(el.dataset.bkCancel); return; } BK.cancel(el.dataset.bkCancel); bkDraw(); return; }
+      if ((el = e.target.closest('[data-bk-cancel]'))) { bkAsk = el.dataset.bkCancel; bkDraw(); return; }
+      if (e.target.closest('[data-bk-cancel-no]')) { bkAsk = ''; bkDraw(); return; }
+      if ((el = e.target.closest('[data-bk-cancel-yes]'))) { var cid = el.dataset.bkCancelYes; bkAsk = ''; if (LIVE) { fbCancel(cid); return; } BK.cancel(cid); bkDraw(); return; }
       if (LIVE && e.target.closest('[data-bk-signout]')) { fbSignOut(); return; }
       if (LIVE && e.target.closest('[data-bk-verified]')) { fbCheckVerified(); return; }
       if (LIVE && e.target.closest('[data-bk-resend]')) { fbSendVerify(); return; }

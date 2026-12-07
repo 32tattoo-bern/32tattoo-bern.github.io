@@ -593,6 +593,10 @@ a.logo svg{height:84px;width:auto;fill:#fff;stroke:var(--red);stroke-width:10;st
 .bkpics button.big{cursor:zoom-out;flex-basis:100%}
 .bkpics button.big img{width:auto;height:auto;max-width:100%;max-height:80vh;object-fit:contain}
 .bkpicbtn{align-self:flex-start;margin-top:6px}
+.bkask{margin-top:12px;padding:14px 16px;background:#f4f4f4;border-radius:8px;display:flex;flex-direction:column;gap:10px}
+.bkask p{margin:0}
+.bkask .row{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;align-items:center}
+.bkask .btn2,.bkask .btn{min-height:40px;padding:0 16px;font-size:15px}
 
 /* Rosa, Creme und Rot: Die Hauptfarbe ist hell, darum dunkle Schrift auf den rosa Flaechen */
 .nav a,.menu-btn{color:#151515}.menu-btn{border-color:#151515}
