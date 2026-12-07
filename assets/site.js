@@ -3,6 +3,20 @@
   'use strict';
   var CFG = window.SITE_CONFIG || { studioEmail: '', artists: {} };
   var PREVIEW = !!window.SITE_PREVIEW;
+  /* Nach einem Update holt der Browser manchmal noch die alte Fassung. Darum beim Laden und beim Zurückkehren auf die Seite kurz prüfen, ob es eine neuere gibt. */
+  (function () {
+    try {
+      var sc = document.currentScript, m = sc && /^(.*)site\.js\?v=(\d+)/.exec(sc.getAttribute('src') || ''); if (!m || PREVIEW) return;
+      var check = function () {
+        if ([].some.call(document.querySelectorAll('form input:not([type=hidden]):not([type=checkbox]), form textarea'), function (el) { return el.value; })) return;
+        fetch(m[1] + 'version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
+          v = (v || '').trim(); var seen = ''; try { seen = sessionStorage.getItem('v32') || ''; } catch (e) {}
+          if (/^\d+$/.test(v) && v !== m[2] && seen !== v) { try { sessionStorage.setItem('v32', v); } catch (e) {} window.location.reload(); }
+        }).catch(function () {});
+      };
+      check(); document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+    } catch (e) {}
+  })();
   var EP = PREVIEW ? '' : (CFG.formService === 'gas' ? (CFG.mailEndpoint || '') : (CFG.formEndpoint || ''));   /* in der Vorschau wird nie gesendet */
   var TXT = {
     de: { open: 'Heute offen bis ', closed: 'Jetzt geschlossen', opens: 'öffnet ', today: 'heute', at: ' um ',
@@ -267,16 +281,32 @@
   /* Der Artist erfährt per E-Mail von der Buchung (über FormSubmit, an seine Adresse oder sonst an die Shop-Adresse). */
   /* Versand über das eigene Google-Skript (formService 'gas'). Die Empfänger-Adressen stehen nur im Skript, die Seite schickt bloss den Artist-Schlüssel. */
   function gasSend(payload, fileInput) {
-    var files = fileInput && fileInput.files ? Array.prototype.slice.call(fileInput.files, 0, 3) : [], total = 0;
-    files = files.filter(function (f) { total += f.size; return total <= 6 * 1024 * 1024; });
-    return Promise.all(files.map(function (f) { return new Promise(function (res) { var r = new FileReader(); r.onload = function () { res({ name: f.name, type: f.type, data: String(r.result).split(',')[1] || '' }); }; r.onerror = function () { res(null); }; r.readAsDataURL(f); }); })).then(function (list) {
+    var files = fileInput && fileInput.files ? Array.prototype.slice.call(fileInput.files, 0, 3) : [];
+    /* Handyfotos sind oft mehrere MB gross: vor dem Senden auf höchstens 1600 Pixel verkleinern. */
+    function shrink(f) {
+      return new Promise(function (res) {
+        var raw = function () { if (f.size > 4 * 1024 * 1024) { res(null); return; } var r = new FileReader(); r.onload = function () { res({ name: f.name, type: f.type || 'image/jpeg', data: String(r.result).split(',')[1] || '' }); }; r.onerror = function () { res(null); }; r.readAsDataURL(f); };
+        try {
+          var url = URL.createObjectURL(f), im = new Image();
+          im.onload = function () {
+            try {
+              var k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+              c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+              res({ name: (f.name || 'bild').replace(/\.[^.]*$/, '') + '.jpg', type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.82).split(',')[1] || '' });
+            } catch (e) { raw(); }
+          };
+          im.onerror = function () { URL.revokeObjectURL(url); raw(); }; im.src = url;
+        } catch (e) { raw(); }
+      });
+    }
+    return Promise.all(files.map(shrink)).then(function (list) {
       payload.files = list.filter(Boolean);
       return fetch(CFG.mailEndpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
     }).then(function (r) { if (!r.ok) throw new Error('status ' + r.status); return r.json(); }).then(function (j) { if (!j || !j.ok) throw new Error('mail'); });
   }
-  function fbNotify(b) {
+  function fbNotify(b, fi) {
     try {
-      if (CFG.formService === 'gas' && CFG.mailEndpoint) { var mm = /[^\s·]+@[^\s·]+/.exec(b.contact || ''); gasSend({ kind: 'buchung', artist: b.a, subject: 'Neues Vorgespräch: ' + b.day + ' ' + b.t + ' – ' + b.name, reply: mm ? mm[0] : '', fields: { Artist: (CFG.artists[b.a] || {}).name || '', Tag: b.day, Zeit: b.t, Name: b.name, Kontakt: b.contact, Idee: b.idee || '-' } }).catch(function () {}); return; }
+      if (CFG.formService === 'gas' && CFG.mailEndpoint) { var mm = /[^\s·]+@[^\s·]+/.exec(b.contact || ''); gasSend({ kind: 'buchung', artist: b.a, subject: 'Neues Vorgespräch: ' + b.day + ' ' + b.t + ' – ' + b.name, reply: mm ? mm[0] : '', fields: { Artist: (CFG.artists[b.a] || {}).name || '', Tag: b.day, Zeit: b.t, Name: b.name, Kontakt: b.contact, Idee: b.idee || '-' } }, fi).catch(function () {}); return; }
       var ar = CFG.artists[b.a], to = (ar && ar.email) || CFG.studioEmail; if (!to || CFG.formService !== 'formsubmit') return;
       fetch('https://formsubmit.co/ajax/' + encodeURIComponent(to), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ _subject: 'Neues Vorgespräch: ' + b.day + ' ' + b.t + ' – ' + b.name, _template: 'table', _captcha: 'false', Artist: ar.name, Tag: b.day, Zeit: b.t, Name: b.name, Kontakt: b.contact, Idee: b.idee || '-' }) }).catch(function () {});
     } catch (e) {}
@@ -443,10 +473,11 @@
       var subj = (talk ? (en ? 'Short call request' : 'Anfrage Vorgespräch') : (en ? 'Appointment request' : 'Terminanfrage')) + ' – ' + val(form, 'name'), to = artistMail(key), ar = CFG.artists[key];
       $all('[data-cal]', form.parentNode).forEach(function (cal) { cal.hidden = !(talk && ar && ar.booking); if (!cal.hidden) cal.setAttribute('href', ar.booking); });
       if (BOOK && talk && slot) {
-        var sh = form.querySelector('[name=slot]'), bk = { a: sh.dataset.k, d: sh.dataset.iso, t: sh.dataset.t, day: sh.dataset.day, name: val(form, 'name'), contact: kon, idee: val(form, 'idee') };
+        var sh = form.querySelector('[name=slot]'), bk = { a: sh.dataset.k, d: sh.dataset.iso, t: sh.dataset.t, day: sh.dataset.day, name: val(form, 'name'), contact: kon, idee: val(form, 'idee') }, fiB = form.querySelector('[name=referenz]');
+        if (fiB && fiB.files && fiB.files.length && bk.idee.length < 800) bk.idee = (bk.idee ? bk.idee + ' ' : '') + (en ? '[Reference picture sent by e-mail]' : '[Referenzbild kommt per E-Mail]');
         if (DEMO) { bkBooked(form, BK.add(bk)); return; }
         var sb = form.querySelector('button[type=submit]'), se = form.querySelector('.err'); sb.disabled = true; sb.textContent = t.sending;
-        fbBook(bk).then(function () { BK.get().taken[bk.a + '_' + bk.d + '_' + bk.t] = 1; bkBooked(form, bk); fbNotify(bk); })
+        fbBook(bk).then(function () { BK.get().taken[bk.a + '_' + bk.d + '_' + bk.t] = 1; fbNotify(bk, fiB); bkBooked(form, bk); })
           .catch(function (er) {
             if (er && er.status === 409) { se.textContent = BKT[en ? 'en' : 'de'].gone; fbLoad().then(function () { renderSlots(form); }); }
             else { se.textContent = t.fail; showResult(form, to, subj, body); }
