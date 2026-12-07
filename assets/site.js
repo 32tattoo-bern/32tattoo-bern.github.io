@@ -281,7 +281,13 @@
     fbReq(ID_URL + (act === 'signup' ? 'signUp' : 'signInWithPassword'), { method: 'POST', body: JSON.stringify({ email: email, password: pw, returnSecureToken: true }) })
       .then(function (j) { fbStore({ idToken: j.idToken, refreshToken: j.refreshToken, email: email, at: Date.now(), verified: false }); if (act === 'signup') return fbSendVerify(true); })
       .then(function () { return fbAfterAuth(); })
-      .then(function () { fbBusy(false, ''); }, function (er) { fbBusy(false, er && er.status ? t.authFail : t.netFail); });
+      .then(function () { fbBusy(false, ''); }, function (er) {
+        var en = bkLang() === 'en', m = (er && er.message) || '', msg;
+        if (!er || !er.status) msg = t.netFail;
+        else if (/EMAIL_EXISTS/.test(m)) msg = en ? 'There is already an account for this address. Click «Sign in», or «Forgot password».' : 'Für diese Adresse gibt es schon ein Konto. Klick auf «Anmelden» oder auf «Passwort vergessen».';
+        else if (act !== 'signup' && /INVALID_LOGIN_CREDENTIALS|EMAIL_NOT_FOUND|INVALID_PASSWORD/.test(m)) msg = en ? 'That did not work. First time here? Then click «New here? Set up an account». Otherwise check your address and password.' : 'Das hat nicht geklappt. Zum ersten Mal hier? Dann klick auf «Neu hier? Konto einrichten». Sonst prüfe Adresse und Passwort.';
+        else msg = t.authFail + ' (' + m.slice(0, 60) + ')';
+        fbBusy(false, msg); });
   }
   function fbSendVerify(quiet) { return fbReq(ID_URL + 'sendOobCode', { method: 'POST', body: JSON.stringify({ requestType: 'VERIFY_EMAIL', idToken: fbAuth.idToken }) }).then(function () { if (quiet !== true) fbBusy(false, ''); }, function () { if (quiet !== true) fbBusy(false, BKT[bkLang()].netFail); }); }
   function fbCheckVerified() { fbBusy(true, ''); fbAfterAuth().then(function () { fbBusy(false, ''); }, function () { fbBusy(false, BKT[bkLang()].netFail); }); }
