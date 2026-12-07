@@ -1,0 +1,710 @@
+/* 32 Tattoo – Verhalten der Seite (Menü, Öffnungsstatus, Galerie, Formulare) */
+(function () {
+  'use strict';
+  var CFG = window.SITE_CONFIG || { studioEmail: '', artists: {} };
+  var PREVIEW = !!window.SITE_PREVIEW;
+  var EP = PREVIEW ? '' : (CFG.formEndpoint || '');   /* in der Vorschau wird nie gesendet */
+  var TXT = {
+    de: { open: 'Heute offen bis ', closed: 'Jetzt geschlossen', opens: 'öffnet ', today: 'heute', at: ' um ',
+          days: ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'],
+          prev: 'Zurück', next: 'Weiter', close: 'Schliessen', need: 'Bitte fülle dieses Feld aus: ',
+          any: 'Egal, was passt', copied: 'Kopiert', copy: 'Text kopieren', ask: 'So etwas anfragen', like: 'Etwas in dieser Art: ', send: 'Anfrage senden', sending: 'Wird gesendet …', fail: 'Das Senden hat nicht geklappt. Du kannst die Anfrage stattdessen als E-Mail schicken.' },
+    en: { open: 'Open today until ', closed: 'Closed right now', opens: 'opens ', today: 'today', at: ' at ',
+          days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+          prev: 'Previous', next: 'Next', close: 'Close', need: 'Please fill in this field: ',
+          any: 'No preference', copied: 'Copied', copy: 'Copy text', ask: 'Request something like this', like: 'Something like this: ', send: 'Send request', sending: 'Sending …', fail: 'Sending did not work. You can send the request by e-mail instead.' }
+  };
+  function langOf(el) { var n = el.closest('[lang]'); return (n && n.getAttribute('lang') === 'en') ? 'en' : 'de'; }
+  function $all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+
+  /* Öffnungszeiten: Mo–Fr 12:00–18:30, Sa 12:00–17:00, So geschlossen (Zeitzone Zürich) */
+  var HOURS = { 1: [720, 1110], 2: [720, 1110], 3: [720, 1110], 4: [720, 1110], 5: [720, 1110], 6: [720, 1020] };
+  function zurichNow() {
+    try {
+      var parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Zurich', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+      var o = {}; parts.forEach(function (p) { o[p.type] = p.value; });
+      var idx = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(o.weekday);
+      return { day: idx, min: (parseInt(o.hour, 10) % 24) * 60 + parseInt(o.minute, 10) };
+    } catch (e) { var d = new Date(); return { day: d.getDay(), min: d.getHours() * 60 + d.getMinutes() }; }
+  }
+  function fmt(m) { return Math.floor(m / 60) + ':' + ('0' + (m % 60)).slice(-2); }
+  function status() {
+    var now = zurichNow();
+    $all('[data-open-status]').forEach(function (el) {
+      var t = TXT[langOf(el)], h = HOURS[now.day], label = el.querySelector('.label') || el;
+      if (h && now.min >= h[0] && now.min < h[1]) { el.classList.remove('closed'); label.textContent = t.open + fmt(h[1]); return; }
+      el.classList.add('closed');
+      var d = now.day, add = (h && now.min < h[0]) ? 0 : 1;
+      for (var i = 0; i < 8; i++) { var dd = (d + add + i) % 7; if (HOURS[dd]) { var when = (add + i === 0) ? t.today : t.days[dd]; label.textContent = t.closed + ' · ' + t.opens + when + t.at + fmt(HOURS[dd][0]); break; } }
+    });
+  }
+
+  /* Lightbox */
+  var lb, lbImg, lbList = [], lbIdx = 0;
+  function lbShow(i) { lbIdx = (i + lbList.length) % lbList.length; var a = lbList[lbIdx]; lbImg.src = a.getAttribute('href'); lbImg.alt = (a.querySelector('img') || {}).alt || ''; var ask = lb.querySelector('[data-lb=ask]'); ask.hidden = !a.dataset.artist; ask.textContent = TXT[langOf(a)].ask; }
+  function fillLike(form, ak, ref) {
+    var b = form.querySelector('[data-choice-group="artist"] [data-choice="' + ak + '"]'); if (b) b.click();
+    setMode(form, 'termin'); var ta = form.querySelector('[name=idee]'); if (ta && ref) ta.value = TXT[langOf(form)].like + ref;
+  }
+  function askLike(a) {
+    var ak = a.dataset.artist, ref = a.dataset.ref || '', lang = langOf(a);
+    var scope = PREVIEW ? a.closest('.view') : document, link = scope.querySelector('.site-header .cta a');
+    if (!PREVIEW) { try { sessionStorage.setItem('artist32', ak); sessionStorage.setItem('talk32', 'termin'); sessionStorage.setItem('ref32', ref); } catch (e) {} }
+    if (lb.close) lb.close();
+    if (PREVIEW) { var f = document.querySelector('#' + lang + '-termin form[data-form="termin"]'); if (f) fillLike(f, ak, ref); window.location.hash = link.getAttribute('href'); }
+    else window.location.href = link.getAttribute('href');
+  }
+  function lbOpen(a) {
+    var t = TXT[langOf(a)];
+    if (!lb) {
+      lb = document.createElement('dialog'); lb.className = 'lb';
+      lb.innerHTML = '<img alt=""><div class="lbbar"><button type="button" data-lb="prev"></button><button type="button" data-lb="close"></button><button type="button" data-lb="next"></button><button type="button" data-lb="ask" class="ask"></button></div>';
+      document.body.appendChild(lb); lbImg = lb.querySelector('img');
+      lb.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-lb]');
+        if (!b) { if (e.target === lb) lb.close(); return; }
+        if (b.dataset.lb === 'ask') { askLike(lbList[lbIdx]); return; }
+        if (b.dataset.lb === 'close') lb.close(); else lbShow(lbIdx + (b.dataset.lb === 'next' ? 1 : -1));
+      });
+      lb.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') lbShow(lbIdx + 1); if (e.key === 'ArrowLeft') lbShow(lbIdx - 1); });
+    }
+    lb.querySelector('[data-lb=prev]').textContent = t.prev; lb.querySelector('[data-lb=next]').textContent = t.next; lb.querySelector('[data-lb=close]').textContent = t.close;
+    var g = a.closest('[data-gallery]');
+    lbList = $all('a[data-lightbox]', g || document).filter(function (x) { return !x.hidden && !x.closest('[hidden]'); });
+    lbShow(lbList.indexOf(a));
+    if (lb.showModal) lb.showModal(); else lb.setAttribute('open', '');
+  }
+
+  function val(form, name) { var el = form.querySelector('[name="' + name + '"]'); return el ? el.value.trim() : ''; }
+  function artistMail(key) { var a = CFG.artists[key]; return (a && a.email) || CFG.studioEmail; }
+  function artistName(key, t) { var a = CFG.artists[key]; return a ? a.name : t.any; }
+  function mailto(to, subject, body) { return 'mailto:' + to + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body); }
+  function showResult(form, to, subject, body) {
+    var wrap = form.parentNode, res = wrap.querySelector('.result');
+    res.querySelector('pre').textContent = body;
+    res.querySelector('[data-to]').textContent = to;
+    var link = res.querySelector('[data-mail]'); link.setAttribute('href', mailto(to, subject, body));
+    form.hidden = true; res.hidden = false; res.setAttribute('tabindex', '-1'); res.focus();
+    if (!PREVIEW) { try { window.location.href = link.getAttribute('href'); } catch (e) {} }
+  }
+  function requireFields(form, names) {
+    var t = TXT[langOf(form)], err = form.querySelector('.err');
+    for (var i = 0; i < names.length; i++) {
+      var el = form.querySelector('[name="' + names[i] + '"]');
+      if (el && !el.value.trim()) { var lab = form.querySelector('label[for="' + el.id + '"]'); err.textContent = t.need + (lab ? lab.textContent : names[i]); el.focus(); return false; }
+    }
+    err.textContent = ''; return true;
+  }
+
+  /* ===== Eigenes Buchungssystem (DEMO) =====
+     Läuft nur in der Vorschau. Buchungen und freie Zeiten werden im Browser gespeichert (localStorage), nicht auf einem Server.
+     Für die echte Version ersetzt man BK.get/save/add/cancel durch Aufrufe an ein kleines Programm auf dem Hosting. */
+  var DEMO = PREVIEW, BK_STEP = 20;
+  /* ECHT: Buchungen liegen in Firebase (Firestore, Standort Zürich). Einstellungen in config.js unter «booking». */
+  var FB = (!PREVIEW && CFG.booking && CFG.booking.projectId) ? CFG.booking : null, LIVE = !!FB, BOOK = DEMO || LIVE, bkLoaded = !LIVE;
+  function isoDay(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function hm(min) { return ('0' + Math.floor(min / 60)).slice(-2) + ':' + ('0' + (min % 60)).slice(-2); }
+  function mins(t) { var m = t.split(':'); return parseInt(m[0], 10) * 60 + parseInt(m[1], 10); }
+  var BK = (function () {
+    var mem = null, KEY = 'b32demo-v1';
+    function get() {
+      if (mem) return mem;
+      if (LIVE) { mem = { avail: {}, book: [], taken: {} }; Object.keys(CFG.artists).forEach(function (k) { mem.avail[k] = {}; }); return mem; }
+      try { mem = JSON.parse(window.localStorage.getItem(KEY) || 'null'); } catch (e) { mem = null; }
+      if (!mem || !mem.avail || !mem.book) { mem = { avail: {}, book: [] }; Object.keys(CFG.artists).forEach(function (k) { mem.avail[k] = JSON.parse(JSON.stringify(CFG.artists[k].slots || {})); }); }
+      Object.keys(CFG.artists).forEach(function (k) { if (!mem.avail[k]) mem.avail[k] = {}; });
+      return mem;
+    }
+    function save() { if (LIVE) return; try { window.localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} }
+    return {
+      get: get, save: save,
+      taken: function (k, iso, t) { if (LIVE) return !!get().taken[k + '_' + iso + '_' + t]; return get().book.some(function (b) { return b.a === k && b.d === iso && b.t === t; }); },
+      add: function (b) { b.id = 'b' + Date.now() + Math.floor(Math.random() * 1000); get().book.push(b); save(); return b; },
+      cancel: function (id) { get().book = get().book.filter(function (b) { return b.id !== id; }); save(); },
+      reset: function () { mem = null; try { window.localStorage.removeItem(KEY); } catch (e) {} }
+    };
+  })();
+  var BKT = {
+    de: { booked: 'Dein Vorgespräch ist gebucht', with_: 'mit', at: 'um', mail: 'In der echten Version bekommst du jetzt eine Bestätigung per E-Mail, und der Artist auch.', demo: 'Demo: Die Buchung ist nur in diesem Browser gespeichert. Die Zeit ist jetzt für andere nicht mehr frei.', again: 'Weitere Anfrage', see: 'Im Artist-Bereich ansehen',
+          loading: 'Freie Zeiten werden geladen …', gone: 'Diese Zeit wurde soeben vergeben. Bitte wähle eine andere.', mailReal: 'Dein Artist hat die Buchung erhalten und meldet sich zur vereinbarten Zeit bei dir.', openLive: 'Für Artists',
+          email: 'E-Mail-Adresse', pw: 'Passwort', signin: 'Anmelden', signup: 'Neu hier? Konto einrichten', forgot: 'Passwort vergessen', signout: 'Abmelden', pwHint: 'Mindestens 8 Zeichen. Das Passwort wählst du selber.',
+          verify: 'Wir haben dir ein E-Mail geschickt. Klick auf den Link darin, um deine Adresse zu bestätigen. Danach hier weiter.', verified: 'Ich habe bestätigt', resend: 'E-Mail nochmals senden', resetSent: 'Wir haben dir ein E-Mail zum Zurücksetzen des Passworts geschickt.',
+          noArtist: 'Diese Adresse ist nicht als Artist hinterlegt. Melde dich bei der Person, die die Website betreut.', authFail: 'Das hat nicht geklappt. Prüfe E-Mail-Adresse und Passwort.', netFail: 'Keine Verbindung. Versuch es später noch einmal.', hello: 'Angemeldet als', busy: 'Einen Moment …',
+          open: 'Für Artists (Demo)', title: 'Artist-Bereich', sub: 'Demo', back: 'Zurück zur Website', who: 'Wer bist du?', login: 'In der echten Version meldet sich jeder Artist mit seinem Passwort an.',
+          tab1: 'Meine Vorgespräche', tab2: 'Wann ich Zeit habe', none: 'Noch keine Vorgespräche gebucht.', cancel: 'Absagen', free: 'frei', from: 'von', to: 'bis', hint: 'Hake die Tage an, an denen du Zeit hast, und wähle von wann bis wann. Daraus entstehen die Zeiten, die Kunden buchen können. Ein Vorgespräch dauert 15 Minuten.', slots: 'Zeiten', saved: 'Gespeichert', reset: 'Demo zurücksetzen', idea: 'Idee',
+          wd: ['', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'] },
+    en: { booked: 'Your short call is booked', with_: 'with', at: 'at', mail: 'In the real version you and the artist now get a confirmation by e-mail.', demo: 'Demo: the booking is only stored in this browser. The time is no longer available to others.', again: 'Another request', see: 'View in the artist area',
+          loading: 'Loading available times …', gone: 'This time has just been taken. Please choose another.', mailReal: 'Your artist has received the booking and will contact you at the agreed time.', openLive: 'For artists',
+          email: 'E-mail address', pw: 'Password', signin: 'Sign in', signup: 'New here? Set up an account', forgot: 'Forgot password', signout: 'Sign out', pwHint: 'At least 8 characters. You choose the password yourself.',
+          verify: 'We have sent you an e-mail. Click the link in it to confirm your address, then continue here.', verified: 'I have confirmed', resend: 'Send e-mail again', resetSent: 'We have sent you an e-mail to reset your password.',
+          noArtist: 'This address is not registered as an artist. Please contact the person who looks after the website.', authFail: 'That did not work. Check your e-mail address and password.', netFail: 'No connection. Please try again later.', hello: 'Signed in as', busy: 'One moment …',
+          open: 'For artists (demo)', title: 'Artist area', sub: 'Demo', back: 'Back to the website', who: 'Who are you?', login: 'In the real version each artist signs in with a password.',
+          tab1: 'My short calls', tab2: 'When I am free', none: 'No short calls booked yet.', cancel: 'Cancel', free: 'free', from: 'from', to: 'to', hint: 'Tick the days you are free and choose from when to when. This creates the times clients can book. A short call takes 15 minutes.', slots: 'Times', saved: 'Saved', reset: 'Reset demo', idea: 'Idea',
+          wd: ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] }
+  };
+  function bkLang() { return document.documentElement.lang === 'en' ? 'en' : 'de'; }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function bkBooked(form, b) {
+    var t = BKT[langOf(form)], wrap = form.parentNode, p = wrap.querySelector('.booked');
+    if (!p) { p = document.createElement('div'); p.className = 'booked'; p.setAttribute('role', 'status'); wrap.appendChild(p); }
+    p.innerHTML = '<h2>' + t.booked + '</h2><p class="bkwhen">' + esc(b.day) + ' ' + t.at + ' ' + esc(b.t) + ' ' + t.with_ + ' ' + esc(CFG.artists[b.a].name) + '</p><p>' + (LIVE ? t.mailReal : t.mail) + '</p>' + (LIVE ? '' : '<p class="small">' + t.demo + '</p>') +
+      '<p class="row"><button type="button" class="btn" data-bk-again>' + t.again + '</button>' + (LIVE ? '' : '<button type="button" class="btn2" data-bk-open="' + b.a + '">' + t.see + '</button>') + '</p>';
+    form.hidden = true; p.hidden = false; p.setAttribute('tabindex', '-1'); p.focus();
+  }
+  var bkBox = null, bkWho = '', bkTab = 1;
+  function bkClose() { if (bkBox) bkBox.remove(); bkBox = null; document.documentElement.classList.remove('bkon'); $all('form[data-form="termin"]').forEach(function (f) { if (!f.hidden) renderSlots(f); }); }
+  function bkDraw() {
+    var t = BKT[bkLang()], st = BK.get(), h = '<div class="bkin"><div class="bkhead"><div><h2>' + t.title + (LIVE ? '' : ' <span>' + t.sub + '</span>') + '</h2></div><button type="button" class="btn2" data-bk-close>' + t.back + '</button></div>';
+    if (LIVE) {
+      if (fbUi.busy) h += '<p class="bkempty">' + t.busy + '</p>';
+      if (fbUi.msg) h += '<p class="bkmsg" role="alert">' + esc(fbUi.msg) + '</p>';
+      if (!fbAuth) {
+        h += '<form class="bklogin" data-bk-login><label>' + t.email + '<input type="email" name="email" autocomplete="username" required></label><label>' + t.pw + '<input type="password" name="pw" autocomplete="current-password" minlength="8" required></label><p class="small bknote">' + t.pwHint + '</p>' +
+          '<p class="row"><button type="submit" class="btn" data-bk-act="signin">' + t.signin + '</button><button type="submit" class="btn2" data-bk-act="signup">' + t.signup + '</button></p><p><button type="button" class="linkbtn" data-bk-forgot>' + t.forgot + '</button></p></form></div>';
+        bkBox.innerHTML = h; return;
+      }
+      h += '<p class="bknote">' + t.hello + ' <b>' + esc(fbAuth.email) + '</b> · <button type="button" class="linkbtn" data-bk-signout>' + t.signout + '</button></p>';
+      if (!fbAuth.verified) { h += '<p class="bkhint">' + t.verify + '</p><p class="row"><button type="button" class="btn" data-bk-verified>' + t.verified + '</button><button type="button" class="btn2" data-bk-resend>' + t.resend + '</button></p></div>'; bkBox.innerHTML = h; return; }
+      if (!bkWho) { h += (fbUi.busy ? '' : '<p class="bkhint">' + t.noArtist + '</p>') + '</div>'; bkBox.innerHTML = h; return; }
+      h += '<p class="bklabel">' + esc(CFG.artists[bkWho].name) + '</p>';
+    }
+    if (!LIVE) h += '<p class="bklabel">' + t.who + '</p><div class="pills">' + Object.keys(CFG.artists).map(function (k) { return '<button type="button" class="pill" data-bk-who="' + k + '" aria-pressed="' + (k === bkWho) + '">' + esc(CFG.artists[k].name) + '</button>'; }).join('') + '</div><p class="small bknote">' + t.login + '</p>';
+    if (bkWho) {
+      var mine = st.book.filter(function (b) { return b.a === bkWho; }).sort(function (x, y) { return (x.d + x.t < y.d + y.t) ? -1 : 1; });
+      h += '<div class="bktabs"><button type="button" class="pill" data-bk-tab="1" aria-pressed="' + (bkTab === 1) + '">' + t.tab1 + ' (' + mine.length + ')</button><button type="button" class="pill" data-bk-tab="2" aria-pressed="' + (bkTab === 2) + '">' + t.tab2 + '</button></div>';
+      if (bkTab === 1) {
+        h += mine.length ? '<ul class="bklist">' + mine.map(function (b) { return '<li><div><b>' + esc(b.day) + ' · ' + esc(b.t) + '</b><span>' + esc(b.name) + ' · ' + esc(b.contact) + '</span>' + (b.idee ? '<span class="small">' + t.idea + ': ' + esc(b.idee) + '</span>' : '') + '</div><button type="button" class="btn2" data-bk-cancel="' + b.id + '">' + t.cancel + '</button></li>'; }).join('') + '</ul>' : '<p class="bkempty">' + t.none + '</p>';
+      } else {
+        var opts = function (sel) { var o = ''; for (var m = 9 * 60; m <= 21 * 60; m += 30) o += '<option' + (hm(m) === sel ? ' selected' : '') + '>' + hm(m) + '</option>'; return o; };
+        h += '<p class="bkhint">' + t.hint + '</p><div class="bkweek">';
+        for (var wd = 1; wd <= 6; wd++) {
+          var sl = (st.avail[bkWho][wd] || []).slice().sort(), on = sl.length > 0, f = on ? sl[0] : '12:00', to = on ? hm(mins(sl[sl.length - 1]) + BK_STEP) : '13:00';
+          if (mins(to) % 30) to = hm(Math.ceil(mins(to) / 30) * 30);
+          h += '<div class="bkday' + (on ? ' on' : '') + '" data-wd="' + wd + '"><label class="bkchk"><input type="checkbox"' + (on ? ' checked' : '') + ' data-bk-on> <b>' + t.wd[wd] + '</b></label>' +
+            '<span class="bkrange"><label>' + t.from + ' <select data-bk-from' + (on ? '' : ' disabled') + '>' + opts(f) + '</select></label><label>' + t.to + ' <select data-bk-to' + (on ? '' : ' disabled') + '>' + opts(to) + '</select></label></span>' +
+            '<span class="bkslots small">' + (on ? sl.length + ' ' + t.slots + ': ' + sl.join(', ') : '') + '</span></div>';
+        }
+        h += '</div><p class="bksaved small" data-bk-saved hidden>' + t.saved + '</p>';
+      }
+    }
+    h += (LIVE ? '' : '<p class="bkreset"><button type="button" class="linkbtn" data-bk-reset>' + t.reset + '</button></p>') + '</div>';
+    bkBox.innerHTML = h;
+  }
+  function bkOpen(who) {
+    if (!BOOK) return; if (who && !LIVE) { bkWho = who; bkTab = 1; }
+    if (!bkBox) { bkBox = document.createElement('div'); bkBox.className = 'bk'; bkBox.setAttribute('role', 'dialog'); bkBox.setAttribute('aria-label', BKT[bkLang()].title); document.body.appendChild(bkBox); document.documentElement.classList.add('bkon'); }
+    bkDraw(); bkBox.scrollTop = 0;
+    if (LIVE && !fbAuth) fbRestore();
+  }
+  function bkSaveDay(row) {
+    var wd = row.dataset.wd, on = row.querySelector('[data-bk-on]').checked, f = mins(row.querySelector('[data-bk-from]').value), to = mins(row.querySelector('[data-bk-to]').value), list = [];
+    if (on) { if (to <= f) to = f + 60; for (var m = f; m + 15 <= to; m += BK_STEP) list.push(hm(m)); }
+    var av = BK.get().avail[bkWho]; if (list.length) av[wd] = list; else delete av[wd]; BK.save(); bkDraw();
+    if (LIVE) fbSaveAvail(bkWho).catch(function () { fbUi.msg = BKT[bkLang()].netFail; bkDraw(); });
+    var sv = bkBox.querySelector('[data-bk-saved]'); if (sv) { sv.hidden = false; setTimeout(function () { if (sv) sv.hidden = true; }, 1600); }
+  }
+  if (BOOK) {
+    $all('.site-footer').forEach(function (f) { var en = (f.closest('[lang]') || document.documentElement).lang === 'en', p = document.createElement('p'); p.className = 'small'; p.innerHTML = '<button type="button" class="linkbtn" data-bk-open="">' + BKT[en ? 'en' : 'de'][LIVE ? 'openLive' : 'open'] + '</button>'; f.appendChild(p); });
+    document.addEventListener('click', function (e) {
+      var el; if (!e.target.closest) return;
+      if ((el = e.target.closest('[data-bk-open]'))) { bkOpen(el.dataset.bkOpen); return; }
+      if ((el = e.target.closest('[data-bk-again]'))) { var w = el.closest('.booked'), fm = w.parentNode.querySelector('form'); w.hidden = true; fm.hidden = false; renderSlots(fm); return; }
+      if (!bkBox) return;
+      if (e.target.closest('[data-bk-close]')) { bkClose(); return; }
+      if ((el = e.target.closest('[data-bk-who]'))) { bkWho = el.dataset.bkWho; bkDraw(); return; }
+      if ((el = e.target.closest('[data-bk-tab]'))) { bkTab = parseInt(el.dataset.bkTab, 10); bkDraw(); return; }
+      if ((el = e.target.closest('[data-bk-cancel]'))) { if (LIVE) { fbCancel(el.dataset.bkCancel); return; } BK.cancel(el.dataset.bkCancel); bkDraw(); return; }
+      if (LIVE && e.target.closest('[data-bk-signout]')) { fbSignOut(); return; }
+      if (LIVE && e.target.closest('[data-bk-verified]')) { fbCheckVerified(); return; }
+      if (LIVE && e.target.closest('[data-bk-resend]')) { fbSendVerify(); return; }
+      if (LIVE && e.target.closest('[data-bk-forgot]')) { fbForgot(); return; }
+      if (e.target.closest('[data-bk-reset]')) { BK.reset(); bkWho = ''; bkDraw(); return; }
+    });
+    document.addEventListener('change', function (e) { var row = bkBox && e.target.closest && e.target.closest('.bkday'); if (row) bkSaveDay(row); });
+    document.addEventListener('submit', function (e) { var f = e.target.closest && e.target.closest('[data-bk-login]'); if (!f) return; e.preventDefault(); e.stopPropagation(); fbLogin(f, (e.submitter && e.submitter.dataset.bkAct) || 'signin'); }, true);
+  }
+
+  /* ----- Firebase: Speicher (Firestore) und Anmeldung, direkt über die Web-Schnittstelle, ohne Zusatzbibliothek ----- */
+  var fbAuth = null, fbUi = { busy: false, msg: '' }, FS_ROOT = LIVE ? 'projects/' + FB.projectId + '/databases/(default)/documents' : '', FS_URL = 'https://firestore.googleapis.com/v1/' + FS_ROOT, ID_URL = 'https://identitytoolkit.googleapis.com/v1/accounts:';
+  function fbReq(url, opts, auth) {
+    opts = opts || {}; opts.headers = opts.headers || {}; if (opts.body) opts.headers['Content-Type'] = 'application/json';
+    var go = function () { if (auth && fbAuth) opts.headers.Authorization = 'Bearer ' + fbAuth.idToken; return fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 'key=' + FB.apiKey, opts).then(function (r) { return r.text().then(function (tx) { var j = {}; try { j = tx ? JSON.parse(tx) : {}; } catch (e) {} if (!r.ok) { var er = new Error((j.error && j.error.message) || ('HTTP ' + r.status)); er.status = r.status; throw er; } return j; }); }); };
+    if (auth && fbAuth && Date.now() - fbAuth.at > 45 * 60000) return fbRefresh().then(go);
+    return go();
+  }
+  function fsStr(v) { return { stringValue: String(v == null ? '' : v) }; }
+  function fsId(b) { return b.a + '_' + b.d + '_' + b.t; }
+  function fsDocName(col, id) { return FS_ROOT + '/' + col + '/' + id; }
+  function fbLoad() {
+    var today = isoDay(new Date()), m = BK.get();
+    return Promise.all([
+      fbReq(FS_URL + '/avail?pageSize=50').then(function (j) { (j.documents || []).forEach(function (d) { var k = d.name.split('/').pop(), f = (((d.fields || {}).slots || {}).mapValue || {}).fields || {}, o = {}; Object.keys(f).forEach(function (wd) { o[wd] = (((f[wd].arrayValue || {}).values) || []).map(function (x) { return x.stringValue; }); }); if (m.avail[k]) m.avail[k] = o; }); }),
+      fbReq(FS_URL + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'taken' }], where: { fieldFilter: { field: { fieldPath: 'd' }, op: 'GREATER_THAN_OR_EQUAL', value: fsStr(today) } }, limit: 2000 } }) }).then(function (rows) { m.taken = {}; (rows || []).forEach(function (r) { if (r.document) m.taken[r.document.name.split('/').pop()] = 1; }); })
+    ]).then(function () { bkLoaded = true; }, function () { bkLoaded = true; });
+  }
+  function fbBook(b) {
+    var id = fsId(b);
+    return fbReq(FS_URL + ':commit', { method: 'POST', body: JSON.stringify({ writes: [
+      { update: { name: fsDocName('taken', id), fields: { a: fsStr(b.a), d: fsStr(b.d), t: fsStr(b.t) } }, currentDocument: { exists: false } },
+      { update: { name: fsDocName('bookings', id), fields: { a: fsStr(b.a), d: fsStr(b.d), t: fsStr(b.t), day: fsStr(b.day), name: fsStr(b.name.slice(0, 80)), contact: fsStr(b.contact.slice(0, 120)), idee: fsStr((b.idee || '').slice(0, 1000)) } }, updateTransforms: [{ fieldPath: 'created', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }
+    ] }) });
+  }
+  /* Der Artist erfährt per E-Mail von der Buchung (über FormSubmit, an seine Adresse oder sonst an die Shop-Adresse). */
+  function fbNotify(b) {
+    try {
+      var ar = CFG.artists[b.a], to = (ar && ar.email) || CFG.studioEmail; if (!to || CFG.formService !== 'formsubmit') return;
+      fetch('https://formsubmit.co/ajax/' + encodeURIComponent(to), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ _subject: 'Neues Vorgespräch: ' + b.day + ' ' + b.t + ' – ' + b.name, _template: 'table', _captcha: 'false', Artist: ar.name, Tag: b.day, Zeit: b.t, Name: b.name, Kontakt: b.contact, Idee: b.idee || '-' }) }).catch(function () {});
+    } catch (e) {}
+  }
+  function fbStore(a) { fbAuth = a; try { if (a) window.localStorage.setItem('b32auth', a.refreshToken); else window.localStorage.removeItem('b32auth'); } catch (e) {} }
+  function fbRefresh() {
+    return fetch('https://securetoken.googleapis.com/v1/token?key=' + FB.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(fbAuth.refreshToken) })
+      .then(function (r) { if (!r.ok) throw new Error('refresh'); return r.json(); }).then(function (j) { fbAuth.idToken = j.id_token; fbAuth.refreshToken = j.refresh_token; fbAuth.at = Date.now(); fbStore(fbAuth); });
+  }
+  function fbBusy(on, msg) { fbUi.busy = on; if (msg !== undefined) fbUi.msg = msg; if (bkBox) bkDraw(); }
+  function fbAfterAuth() {
+    /* Stand der Bestätigung holen, dann nachsehen, zu welchem Artist die Adresse gehört, dann dessen Buchungen laden. */
+    return fbReq(ID_URL + 'lookup', { method: 'POST', body: JSON.stringify({ idToken: fbAuth.idToken }) }).then(function (j) {
+      var u = (j.users || [])[0] || {}; fbAuth.email = (u.email || fbAuth.email || '').toLowerCase(); fbAuth.verified = !!u.emailVerified; bkWho = '';
+      if (!fbAuth.verified) return;
+      return fbRefresh().then(function () { return fbReq(FS_URL + '/artists/' + encodeURIComponent(fbAuth.email), {}, true); }).then(function (d) { var k = ((d.fields || {}).key || {}).stringValue; if (k && CFG.artists[k]) { bkWho = k; bkTab = 1; return fbLoadMine(); } }, function () { bkWho = ''; });
+    });
+  }
+  function fbLoadMine() {
+    return fbReq(FS_URL + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'bookings' }], where: { fieldFilter: { field: { fieldPath: 'a' }, op: 'EQUAL', value: fsStr(bkWho) } }, limit: 500 } }) }, true).then(function (rows) {
+      var today = isoDay(new Date()); BK.get().book = (rows || []).filter(function (r) { return r.document; }).map(function (r) { var f = r.document.fields || {}, g = function (n) { return (f[n] || {}).stringValue || ''; }; return { id: r.document.name.split('/').pop(), a: g('a'), d: g('d'), t: g('t'), day: g('day'), name: g('name'), contact: g('contact'), idee: g('idee') }; }).filter(function (b) { return b.d >= today; });
+    });
+  }
+  function fbLogin(form, act) {
+    var t = BKT[bkLang()], email = form.querySelector('[name=email]').value.trim().toLowerCase(), pw = form.querySelector('[name=pw]').value;
+    fbBusy(true, '');
+    fbReq(ID_URL + (act === 'signup' ? 'signUp' : 'signInWithPassword'), { method: 'POST', body: JSON.stringify({ email: email, password: pw, returnSecureToken: true }) })
+      .then(function (j) { fbStore({ idToken: j.idToken, refreshToken: j.refreshToken, email: email, at: Date.now(), verified: false }); if (act === 'signup') return fbSendVerify(true); })
+      .then(function () { return fbAfterAuth(); })
+      .then(function () { fbBusy(false, ''); }, function (er) { fbBusy(false, er && er.status ? t.authFail : t.netFail); });
+  }
+  function fbSendVerify(quiet) { return fbReq(ID_URL + 'sendOobCode', { method: 'POST', body: JSON.stringify({ requestType: 'VERIFY_EMAIL', idToken: fbAuth.idToken }) }).then(function () { if (quiet !== true) fbBusy(false, ''); }, function () { if (quiet !== true) fbBusy(false, BKT[bkLang()].netFail); }); }
+  function fbCheckVerified() { fbBusy(true, ''); fbAfterAuth().then(function () { fbBusy(false, ''); }, function () { fbBusy(false, BKT[bkLang()].netFail); }); }
+  function fbForgot() { var t = BKT[bkLang()], f = bkBox.querySelector('[name=email]'), email = f ? f.value.trim().toLowerCase() : ''; if (!email) { fbBusy(false, t.email + '?'); return; } fbReq(ID_URL + 'sendOobCode', { method: 'POST', body: JSON.stringify({ requestType: 'PASSWORD_RESET', email: email }) }).then(function () { fbBusy(false, t.resetSent); }, function () { fbBusy(false, t.resetSent); }); }
+  function fbSignOut() { fbStore(null); bkWho = ''; BK.get().book = []; fbBusy(false, ''); }
+  function fbRestore() {
+    var rt = null; try { rt = window.localStorage.getItem('b32auth'); } catch (e) {} if (!rt) return;
+    fbAuth = { refreshToken: rt, idToken: '', email: '', at: 0, verified: false }; fbBusy(true, '');
+    fbRefresh().then(function () { return fbAfterAuth(); }).then(function () { fbBusy(false, ''); }, function () { fbStore(null); fbBusy(false, ''); });
+  }
+  function fbSaveAvail(k) {
+    var av = BK.get().avail[k], f = {}; Object.keys(av).forEach(function (wd) { f[wd] = { arrayValue: { values: av[wd].map(fsStr) } }; });
+    return fbReq(FS_URL + '/avail/' + k, { method: 'PATCH', body: JSON.stringify({ fields: { slots: { mapValue: { fields: f } } } }) }, true);
+  }
+  function fbCancel(id) {
+    fbBusy(true, '');
+    fbReq(FS_URL + ':commit', { method: 'POST', body: JSON.stringify({ writes: [{ delete: fsDocName('bookings', id) }, { delete: fsDocName('taken', id) }] }) }, true)
+      .then(function () { BK.cancel(id); delete BK.get().taken[id]; fbBusy(false, ''); }, function () { fbBusy(false, BKT[bkLang()].netFail); });
+  }
+  if (LIVE) fbLoad().then(function () { $all('form[data-form="termin"]').forEach(function (f) { if (!f.hidden) renderSlots(f); }); });
+
+  var DAYS = { de: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] };
+  var SLOT_TXT = { de: { pick: 'Wähle oben zuerst deinen Artist, dann siehst du die freien Zeiten.', none: 'Für diesen Artist sind noch keine Zeiten hinterlegt. Schreib deine Wunschzeit ins Feld oben.', need: 'Bitte wähle einen Zeitslot für das Vorgespräch.' },
+                   en: { pick: 'Pick your artist above first to see the available times.', none: 'No times are set up for this artist yet. Please write your preferred time in the field above.', need: 'Please pick a time slot for the short call.' } };
+  function mkPill(label, pressed) { var b = document.createElement('button'); b.type = 'button'; b.className = 'pill'; b.textContent = label; b.setAttribute('aria-pressed', pressed ? 'true' : 'false'); return b; }
+  function renderSlots(form, dayIdx) {
+    var box = form.querySelector('[data-slots]'); if (!box) return;
+    var talk = form.querySelector('[name=reden]').checked; box.hidden = !talk;
+    var lang = langOf(form), tx = SLOT_TXT[lang], msg = box.querySelector('[data-slot-msg]'), dEl = box.querySelector('[data-days]'), tEl = box.querySelector('[data-times]'), hid = box.querySelector('[name=slot]');
+    dEl.innerHTML = ''; tEl.innerHTML = ''; hid.value = ''; msg.textContent = ''; box.dataset.has = '';
+    if (!talk) return;
+    var key = val(form, 'artist'), a = CFG.artists[key];
+    /* Ein Artist gewählt: nur dessen Slots. «Egal, was passt»: alle freien Slots aller Artists. */
+    var keys = a ? [key] : Object.keys(CFG.artists);
+    var days = [], now = new Date();
+    for (var i = 1; i <= (CFG.slotDays || 14); i++) {
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i), list = [], iso = isoDay(d);
+      keys.forEach(function (k) { var sl = BOOK ? BK.get().avail[k] : CFG.artists[k].slots; ((sl || {})[d.getDay()] || []).forEach(function (s) { if (BOOK && BK.taken(k, iso, s)) return; list.push({ t: s, who: CFG.artists[k].name, k: k, iso: iso }); }); });
+      list.sort(function (x, y) { var p = function (v) { var m = v.t.split(':'); return parseInt(m[0], 10) * 60 + parseInt(m[1], 10); }; return p(x) - p(y) || (x.who < y.who ? -1 : 1); });
+      if (list.length) days.push({ label: DAYS[lang][d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.', slots: list });
+    }
+    if (!bkLoaded) { msg.textContent = BKT[lang].loading; return; }
+    if (!days.length) { msg.textContent = tx.none; return; }
+    box.dataset.has = '1'; dayIdx = dayIdx || 0;
+    days.forEach(function (d, i) { var b = mkPill(d.label, i === dayIdx); b.addEventListener('click', function () { renderSlots(form, i); }); dEl.appendChild(b); });
+    days[dayIdx].slots.forEach(function (s) {
+      var b = mkPill(a ? s.t : s.t + ' · ' + s.who, false);
+      b.addEventListener('click', function () { Array.prototype.forEach.call(tEl.children, function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); hid.value = days[dayIdx].label + ' ' + s.t + (a ? '' : ' (' + s.who + ')'); hid.dataset.k = s.k; hid.dataset.iso = s.iso; hid.dataset.t = s.t; hid.dataset.day = days[dayIdx].label; form.querySelector('.err').textContent = ''; });
+      tEl.appendChild(b);
+    });
+  }
+  document.addEventListener('change', function (e) { var f = e.target.closest && e.target.closest('form[data-form="termin"]'); if (f && e.target.name === 'reden') renderSlots(f); });
+
+  function syncBooking(form) {
+    var key = val(form, 'artist'), a = CFG.artists[key], box = form.querySelector('[data-booking]'), manual = form.querySelector('[data-manual]');
+    if (!box) return;
+    var has = !!(a && a.booking);
+    box.hidden = !has; manual.hidden = has;
+    if (has) box.querySelector('a').setAttribute('href', a.booking);
+  }
+
+  document.addEventListener('click', function (e) {
+    var el;
+    if ((el = e.target.closest('[data-menu-btn]'))) { var nav = el.closest('.site-header').querySelector('.nav'); var open = nav.classList.toggle('open'); el.setAttribute('aria-expanded', open ? 'true' : 'false'); return; }
+    if ((el = e.target.closest('a[data-lightbox]'))) { e.preventDefault(); lbOpen(el); return; }
+    if ((el = e.target.closest('[data-filter]'))) {
+      var sec = el.closest('[data-gallery]'), f = el.dataset.filter;
+      $all('[data-filter]', sec).forEach(function (b) { b.setAttribute('aria-pressed', b === el ? 'true' : 'false'); });
+      $all('[data-artist]', sec).forEach(function (it) { it.hidden = !(f === 'all' || it.dataset.artist === f); });
+      return;
+    }
+    if ((el = e.target.closest('[data-choice]'))) {
+      var grp = el.closest('[data-choice-group]');
+      $all('[data-choice]', grp).forEach(function (b) { b.setAttribute('aria-pressed', b === el ? 'true' : 'false'); });
+      grp.querySelector('input[type=hidden]').value = el.dataset.choice;
+      grp.querySelector('input[type=hidden]').dataset.label = el.textContent;
+      var form = el.closest('form'); if (form && form.dataset.form === 'gespraech') syncBooking(form);
+      if (form && form.dataset.form === 'termin') { if (grp.dataset.choiceGroup === 'modus') form.querySelector('[name=reden]').checked = el.dataset.choice === 'talk'; renderSlots(form); }
+      return;
+    }
+    if ((el = e.target.closest('[data-tab]'))) {
+      var box = el.closest('.amain');
+      $all('[data-tab]', box).forEach(function (b) { b.setAttribute('aria-selected', b === el ? 'true' : 'false'); });
+      $all('[data-panel]', box).forEach(function (p) { p.hidden = p.dataset.panel !== el.dataset.tab; });
+      return;
+    }
+    if ((el = e.target.closest('[data-scroll]'))) {
+      var sc = el.closest('.wrap').querySelector('[data-scroller]'), item = sc.firstElementChild;
+      sc.scrollBy({ left: parseInt(el.dataset.scroll, 10) * ((item ? item.getBoundingClientRect().width : 300) + 20), behavior: 'smooth' });
+      return;
+    }
+    if ((el = e.target.closest('[data-reset]'))) { var w = el.closest('.formgrid'); w.querySelector('form').hidden = false; w.querySelector('.result').hidden = true; return; }
+    if ((el = e.target.closest('[data-copy]'))) {
+      var t = TXT[langOf(el)], txt = el.closest('.result').querySelector('pre').textContent;
+      try { navigator.clipboard.writeText(txt).then(function () { el.textContent = t.copied; }, function () {}); } catch (err) {}
+      return;
+    }
+    if ((el = e.target.closest('a[data-map-embed]')) && !PREVIEW) {
+      e.preventDefault(); var fr = document.createElement('iframe'); fr.src = el.dataset.mapEmbed; fr.loading = 'lazy'; fr.title = 'Google Maps'; el.parentNode.replaceChild(fr, el);
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    var sc = e.target.closest && e.target.closest('[data-scroller]'); if (!sc || e.target !== sc) return;
+    if (e.key === 'ArrowRight') sc.scrollBy({ left: 320, behavior: 'smooth' });
+    if (e.key === 'ArrowLeft') sc.scrollBy({ left: -320, behavior: 'smooth' });
+  });
+
+  document.addEventListener('submit', function (e) {
+    var form = e.target.closest('form[data-form]'); if (!form) return;
+    e.preventDefault();
+    var en = langOf(form) === 'en', t = TXT[en ? 'en' : 'de'];
+    function lab(name) { var h = form.querySelector('[name="' + name + '"]'); return (h && h.dataset.label) || (h && h.value) || '-'; }
+    if (form.dataset.form === 'termin') {
+      if (!requireFields(form, (form.querySelector('[name=reden]') || {}).checked ? ['name', 'kontakt'] : ['idee', 'name', 'kontakt'])) return;
+      var key = val(form, 'artist'), talk = !!(form.querySelector('[name=reden]') || {}).checked, slot = val(form, 'slot');
+      if (talk && form.querySelector('[data-slots]').dataset.has && !slot) { form.querySelector('.err').textContent = SLOT_TXT[en ? 'en' : 'de'].need; return; }
+      var body = [
+        (talk ? (en ? 'Short call request via 32tattoo.com' : 'Anfrage Vorgespräch über 32tattoo.com') : (en ? 'Appointment request via 32tattoo.com' : 'Terminanfrage über 32tattoo.com')), '',
+        (en ? 'Idea: ' : 'Idee: ') + (val(form, 'idee') || '-'),
+        'Artist: ' + (key ? artistName(key, t) : t.any),
+        (en ? 'Short call first: ' : 'Vorgespräch: ') + (talk ? (slot ? (en ? 'yes, preferred slot ' : 'ja, Wunsch-Slot ') + slot : (en ? 'yes' : 'ja')) : (en ? 'no' : 'nein')), '',
+        'Name: ' + val(form, 'name'),
+        (en ? 'Contact: ' : 'Kontakt: ') + val(form, 'kontakt')
+      ].join('\n');
+      var subj = (talk ? (en ? 'Short call request' : 'Anfrage Vorgespräch') : (en ? 'Appointment request' : 'Terminanfrage')) + ' – ' + val(form, 'name'), to = artistMail(key), ar = CFG.artists[key];
+      $all('[data-cal]', form.parentNode).forEach(function (cal) { cal.hidden = !(talk && ar && ar.booking); if (!cal.hidden) cal.setAttribute('href', ar.booking); });
+      if (BOOK && talk && slot) {
+        var sh = form.querySelector('[name=slot]'), bk = { a: sh.dataset.k, d: sh.dataset.iso, t: sh.dataset.t, day: sh.dataset.day, name: val(form, 'name'), contact: val(form, 'kontakt'), idee: val(form, 'idee') };
+        if (DEMO) { bkBooked(form, BK.add(bk)); return; }
+        var sb = form.querySelector('button[type=submit]'), se = form.querySelector('.err'); sb.disabled = true; sb.textContent = t.sending;
+        fbBook(bk).then(function () { BK.get().taken[bk.a + '_' + bk.d + '_' + bk.t] = 1; bkBooked(form, bk); fbNotify(bk); })
+          .catch(function (er) {
+            if (er && er.status === 409) { se.textContent = BKT[en ? 'en' : 'de'].gone; fbLoad().then(function () { renderSlots(form); }); }
+            else { se.textContent = t.fail; showResult(form, to, subj, body); }
+          }).then(function () { sb.disabled = false; sb.textContent = t.send; });
+        return;
+      }
+      if (!EP) { showResult(form, to, subj, body); return; }
+      var btn = form.querySelector('button[type=submit]'), errEl = form.querySelector('.err'), fi = form.querySelector('[name=referenz]');
+      var hasFiles = !!(fi && fi.files && fi.files.length);
+      var fields = { _subject: subj, _template: 'table', _captcha: 'false', Name: val(form, 'name'), Kontakt: val(form, 'kontakt'), Artist: key ? artistName(key, t) : t.any, Art: talk ? 'Vorgespräch' : 'Termin', Slot: slot || '-', Idee: val(form, 'idee') || '-' };
+      function done() { form.hidden = true; var sp = form.parentNode.querySelector('.sent'); sp.hidden = false; sp.setAttribute('tabindex', '-1'); sp.focus(); }
+      function failed() { errEl.textContent = t.fail; showResult(form, to, subj, body); }
+      function reset() { btn.disabled = false; btn.textContent = t.send; }
+      btn.disabled = true; btn.textContent = t.sending;
+      if (CFG.formService === 'formsubmit' && hasFiles) {
+        /* Mit Bild: normales Formular in einen unsichtbaren Rahmen senden (Dateien gehen nicht per JSON). */
+        var fr = document.createElement('iframe'); fr.name = 'send32'; fr.hidden = true; fr.title = 'send'; document.body.appendChild(fr);
+        var extra = [], finished = false;
+        Object.keys(fields).forEach(function (k) { var i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = fields[k]; form.appendChild(i); extra.push(i); });
+        var tm = setTimeout(function () { if (!finished) { finished = true; cleanup(); failed(); reset(); } }, 20000);
+        function cleanup() { extra.forEach(function (i) { i.remove(); }); ['action', 'method', 'enctype', 'target'].forEach(function (x) { form.removeAttribute(x); }); }
+        fr.addEventListener('load', function () { if (finished) return; finished = true; clearTimeout(tm); cleanup(); done(); reset(); });
+        form.setAttribute('action', EP.replace('/ajax/', '/')); form.setAttribute('method', 'POST'); form.setAttribute('enctype', 'multipart/form-data'); form.setAttribute('target', 'send32');
+        HTMLFormElement.prototype.submit.call(form);
+        return;
+      }
+      var opts;
+      if (CFG.formService === 'formsubmit') { opts = { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(fields) }; }
+      else { var fd = new FormData(); Object.keys(fields).forEach(function (k) { fd.append(k, fields[k]); }); fd.append('message', body); if (hasFiles) { for (var n = 0; n < fi.files.length; n++) fd.append('referenz', fi.files[n]); } opts = { method: 'POST', body: fd, headers: { Accept: 'application/json' } }; }
+      fetch(EP, opts).then(function (r) { if (!r.ok) throw new Error('status ' + r.status); done(); }).catch(failed).then(reset);
+    }
+    if (form.dataset.form === 'gespraech') {
+      if (!requireFields(form, ['zeit', 'name', 'kontakt'])) return;
+      var k = val(form, 'artist');
+      var b = [
+        (en ? 'Request for a 15-minute call via 32tattoo.com' : 'Anfrage Kurzgespräch (15 Minuten) über 32tattoo.com'), '',
+        'Artist: ' + artistName(k, t),
+        (en ? 'How: ' : 'Art: ') + lab('art'),
+        (en ? 'Preferred times: ' : 'Wunschzeiten: ') + val(form, 'zeit'),
+        (en ? 'About: ' : 'Worum es geht: ') + (val(form, 'idee') || '-'), '',
+        'Name: ' + val(form, 'name'),
+        (en ? 'Contact: ' : 'Kontakt: ') + val(form, 'kontakt')
+      ].join('\n');
+      showResult(form, artistMail(k), (en ? 'Short call request' : 'Anfrage Kurzgespräch') + ' – ' + val(form, 'name'), b);
+    }
+  });
+
+  /* Artist aus dem Link vorwählen: termin.html?artist=toebu bzw. data-preselect */
+  function setMode(form, mode) { var b = form.querySelector('[data-choice-group="modus"] [data-choice="' + mode + '"]'); if (b) b.click(); }
+  function preselect() {
+    var key = '';
+    try { key = new URLSearchParams(window.location.search).get('artist') || ''; } catch (e) {}
+    try { key = key || sessionStorage.getItem('artist32') || ''; } catch (e) {}
+    $all('form[data-form]').forEach(function (form) {
+      if (key) { var b = form.querySelector('[data-choice-group="artist"] [data-choice="' + key + '"]'); if (b) b.click(); }
+      if (form.dataset.form === 'gespraech') syncBooking(form);
+      if (form.dataset.form === 'termin') { var mode = ''; try { var q = new URLSearchParams(window.location.search).get('talk'); mode = q === '1' ? 'talk' : (q === '0' ? 'termin' : (sessionStorage.getItem('talk32') || '')); sessionStorage.removeItem('talk32'); sessionStorage.removeItem('artist32'); } catch (e) {} setMode(form, mode || 'talk'); var ref = ''; try { ref = sessionStorage.getItem('ref32') || ''; sessionStorage.removeItem('ref32'); } catch (e) {} if (ref && !PREVIEW) form.querySelector('[name=idee]').value = TXT[langOf(form)].like + ref; }
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[data-artist-link],a[data-talk-link],a[data-termin-link]'); if (!a) return;
+    var ak = a.dataset.artistLink || '', mode = a.hasAttribute('data-talk-link') ? 'talk' : 'termin';
+    if (!PREVIEW) { try { if (ak) sessionStorage.setItem('artist32', ak); else sessionStorage.removeItem('artist32'); sessionStorage.setItem('talk32', mode); } catch (err) {} }
+    if (PREVIEW) { $all('form[data-form] [data-choice-group="artist"] [data-choice="' + ak + '"]').forEach(function (b) { b.click(); }); $all('form[data-form="termin"]').forEach(function (f) { setMode(f, mode); }); }
+  }, true);
+
+  /* Vorschau: alle Seiten in einer Datei, Navigation über #de-home usw. */
+  function route() {
+    var id = (window.location.hash || '').slice(1), views = $all('.view');
+    var target = id && document.getElementById(id);
+    if (target && !target.classList.contains('view')) { if ($all('.view').some(function (v) { return !v.hidden; })) return; target = null; }
+    if (!target) target = document.getElementById('de-home');
+    views.forEach(function (v) { v.hidden = v !== target; });
+    document.documentElement.lang = target.getAttribute('lang');
+    document.title = target.dataset.title;
+    window.scrollTo(0, 0);
+    $all('.nav.open').forEach(function (n) { n.classList.remove('open'); });
+  }
+  if (PREVIEW) { window.addEventListener('hashchange', route); route(); }
+
+  $all('[data-wait]').forEach(function (el) { var a = CFG.artists[el.dataset.wait]; if (a && a.wait) el.querySelector('span').textContent = a.wait; });
+  if (EP) { $all('[data-upload]').forEach(function (x) { x.hidden = false; }); $all('form[data-form="termin"] button[type=submit]').forEach(function (b) { b.textContent = TXT[langOf(b)].send; }); }
+  /* Easter Egg: «32» tippen oder dreimal schnell auf «32Tattoo» im Seitenfuss tippen. Der Name kommt vom 32er Ford, nicht von der Hausnummer. */
+  var eggBusy = false, eggKeys = '', eggTaps = [];
+  function egg() {
+    if (eggBusy) return; eggBusy = true;
+    var en = document.documentElement.lang === 'en';
+    var box = document.createElement('div'); box.className = 'egg'; box.setAttribute('role', 'status');
+    box.innerHTML = '<div class="eggcar"><p>' + (en ? 'By the way: 32 is not the house number. It is the ’32 Ford.' : 'Übrigens: 32 ist nicht die Hausnummer. Es ist der 32er Ford.') + '</p>' +
+      '<svg viewBox="0 0 330 140" width="330" height="140" aria-hidden="true"><g stroke="#000" stroke-linejoin="round" stroke-linecap="round">' +
+      /* 32er Ford Hot Rod: gechopptes Coupé, keine Kotflügel, grosse Hinterräder, stehender Kühlergrill, Flammen */
+      '<path d="M44 98 H286" stroke-width="7"/>' +
+      '<path d="M214 96 L262 112" stroke-width="5"/>' +
+      '<path d="M30 96 L30 68 Q30 60 38 58 L58 55 L64 34 Q65 28 72 28 L118 28 Q124 28 126 34 L133 54 L226 60 L226 96 Z" fill="#C23028" stroke-width="4"/>' +
+      '<path d="M73 35 L115 35 L121 52 L70 52 Z" fill="#dfeef2" stroke-width="3"/><path d="M95 35 V52" stroke-width="2.5"/>' +
+      '<path d="M133 54 V96 M92 56 V96" stroke-width="2.5"/>' +
+      '<path d="M224 64 C202 56 194 74 172 62 C184 76 160 78 144 66 C158 84 182 84 200 80 C192 88 210 90 224 88 Z" fill="#F4CF7A" stroke-width="2.5"/>' +
+      '<path d="M218 72 C206 68 200 78 188 73 C196 82 208 82 218 82 Z" fill="#E8742A" stroke-width="2"/>' +
+      '<rect x="224" y="54" width="13" height="44" rx="3" fill="#c9c9c9" stroke-width="3.5"/><path d="M228.500 60 V92 M232.500 60 V92" stroke-width="1.5"/>' +
+      '<path d="M240 82 V72" stroke-width="3"/><circle cx="242" cy="68" r="7" fill="#F4CF7A" stroke-width="3"/>' +
+      '<path d="M150 92 H206 M150 92 Q140 92 132 100 L112 104" fill="none" stroke="#000" stroke-width="7"/><path d="M150 92 H206 M150 92 Q140 92 132 100 L112 104" fill="none" stroke="#c9c9c9" stroke-width="3.5"/>' +
+      '<text x="113" y="84" text-anchor="middle" font-family="Raleway,Arial,sans-serif" font-weight="700" font-size="24" fill="#fff" stroke-width="1">32</text>' +
+      '<g class="eggwheel"><circle cx="58" cy="106" r="28" fill="#000" stroke-width="2"/><circle cx="58" cy="106" r="15" fill="#C23028" stroke-width="2"/><circle cx="58" cy="106" r="5" fill="#c9c9c9" stroke-width="2"/><path d="M58 91 V121 M43 106 H73" stroke-width="3"/></g>' +
+      '<g class="eggwheel w2"><circle cx="266" cy="114" r="21" fill="#000" stroke-width="2"/><circle cx="266" cy="114" r="10" fill="#C23028" stroke-width="2"/><circle cx="266" cy="114" r="3" fill="#c9c9c9" stroke-width="1.5"/><path d="M266 104 V124 M256 114 H276" stroke-width="2.5"/></g>' +
+      '</g>' +
+      '</svg></div>';
+    document.body.appendChild(box);
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) box.classList.add('still');
+    setTimeout(function () { box.remove(); eggBusy = false; }, still ? 5000 : 6200);
+  }
+  document.addEventListener('keydown', function (e) {
+    if (bkBox) { if (e.key === 'Escape') bkClose(); return; }
+    if (diaOn) { if (e.key === 'Escape') diaEnd(); else if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); diaGo(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); diaGo(-1); } return; }
+    if (e.key === 'Escape') { if (inkOn) inkEnd(true); if (y97On) y97End(); return; }
+    var tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if ((e.key || '').length !== 1) return;
+    eggKeys = (eggKeys + e.key.toLowerCase()).slice(-4);
+    if (eggKeys === '1997') { eggKeys = ''; y97(); }
+    else if (eggKeys.slice(-3) === 'ink') { eggKeys = ''; ink(); }
+    else if (eggKeys.slice(-3) === 'dia') { eggKeys = ''; dia(); }
+    else if (eggKeys.slice(-2) === '32' && eggKeys.slice(-4, -2) !== '19') { var k = eggKeys; setTimeout(function () { if (eggKeys === k) { eggKeys = ''; egg(); } }, 0); }
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('[data-egg]')) return;
+    var now = Date.now(); eggTaps = eggTaps.filter(function (x) { return now - x < 1500; }); eggTaps.push(now);
+    if (eggTaps.length >= 3) { eggTaps = []; egg(); }
+  });
+  /* Easter Egg 2: «1997» tippen oder dreimal schnell auf die Jahreszahl 1997 tippen. Die Seite sieht kurz aus wie im Gründungsjahr. */
+  var y97On = false, y97T = null, y97Box = null, y97Taps = [];
+  function y97End() { clearTimeout(y97T); document.documentElement.classList.remove('y97'); if (y97Box) y97Box.remove(); y97Box = null; y97On = false; }
+  function y97() {
+    if (y97On || inkOn) return; y97On = true;
+    var en = document.documentElement.lang === 'en', yr = new Date().getFullYear();
+    var line = en ? '+++ Welcome to the homepage of 32 Tattoo +++ New on the Internet since 1997 +++ Please sign our guestbook +++ This page is under construction +++'
+                  : '+++ Willkommen auf der Homepage von 32 Tattoo +++ Neu im Internet seit 1997 +++ Bitte tragt euch ins Gästebuch ein +++ Diese Seite ist noch im Aufbau +++';
+    y97Box = document.createElement('div'); y97Box.className = 'y97ui';
+    y97Box.innerHTML = '<div class="y97top" aria-hidden="true"><span>' + line + ' ' + line + '</span></div>' +
+      '<div class="y97bot" role="status"><p>' + (en ? 'You are visitor no.' : 'Sie sind Besucher Nr.') + ' <b>000032</b></p><p>Best viewed with Netscape Navigator 3.0 · 800 × 600</p>' +
+      '<button type="button" data-y97-end>' + (en ? 'Back to ' : 'Zurück ins Jahr ') + yr + '</button></div>';
+    document.body.appendChild(y97Box); document.documentElement.classList.add('y97');
+    y97T = setTimeout(y97End, 14000);
+  }
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest) return;
+    if (e.target.closest('[data-y97-end]')) { y97End(); return; }
+    if (!e.target.closest('[data-egg97]')) return;
+    var now = Date.now(); y97Taps = y97Taps.filter(function (x) { return now - x < 1500; }); y97Taps.push(now);
+    if (y97Taps.length >= 3) { y97Taps = []; y97(); }
+  });
+
+  /* Easter Egg 3: fünfmal schnell aufs Logo klicken oder «ink» tippen. Dann kann man auf der Seite zeichnen. */
+  var inkOn = false, inkSvg = null, inkBar = null, inkMach = null, inkCol = '#000', inkW = 3, inkCur = null, inkTaps = 0, inkT = null, inkSnd = true, inkAC = null, inkOsc = null, NS = 'http://www.w3.org/2000/svg';
+  /* Old-School-Spulenmaschine: Nadelspitze liegt bei 40/196 */
+  var MACH = '<svg viewBox="0 0 120 200" width="120" height="200" aria-hidden="true"><g stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">' +
+    '<path d="M26 98 H98 V28 Q98 12 82 12 H66 V22 H80 Q88 22 88 30 V88 H26 Z" fill="#c9c9c9"/>' +
+    '<rect x="50" y="52" width="16" height="36" fill="#C23028"/><rect x="70" y="52" width="16" height="36" fill="#C23028"/>' +
+    '<path d="M48 52 H68 M68 52 H88 M48 88 H88" stroke-width="5"/><path d="M52 62 H64 M52 70 H64 M52 78 H64 M72 62 H84 M72 70 H84 M72 78 H84" stroke-width="1.5"/>' +
+    '<path d="M66 17 L52 36" stroke-width="4"/><circle cx="67" cy="17" r="5" fill="#F4CF7A"/>' +
+    '<rect x="29" y="98" width="22" height="14" fill="#c9c9c9"/><circle cx="56" cy="105" r="4" fill="#F4CF7A"/>' +
+    '<rect x="32" y="112" width="16" height="46" rx="3" fill="#222"/><path d="M33 122 H47 M33 131 H47 M33 140 H47 M33 149 H47" stroke="#888" stroke-width="1.5"/>' +
+    '<path d="M35 158 H45 L42 178 H38 Z" fill="#c9c9c9"/>' +
+    '<g class="arm"><path d="M90 40 L97 33" stroke-width="3"/><rect x="34" y="38" width="58" height="9" rx="2" fill="#8d8d8d"/><path d="M52 36 L40 40" stroke-width="3"/>' +
+    '<circle cx="40" cy="42" r="4" fill="#F4CF7A"/><path d="M40 46 V112" stroke-width="2"/><path d="M40 176 V196" stroke-width="1.6"/></g>' +
+    '<circle class="drop" cx="40" cy="196" r="3" stroke="none"/></g></svg>';
+  function inkMove(e) { if (!inkMach) return; inkMach.hidden = false; inkMach.style.transform = 'translate(' + (e.clientX - 40) + 'px,' + (e.clientY - 196) + 'px) rotate(28deg)'; }
+  function inkRun(on) {
+    if (inkMach) inkMach.classList.toggle('run', on);
+    try {
+      if (on && inkSnd) {
+        var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; if (!inkAC) inkAC = new AC(); if (inkAC.state === 'suspended') inkAC.resume();
+        if (inkOsc) return; var o = inkAC.createOscillator(), f = inkAC.createBiquadFilter(), g = inkAC.createGain(), l = inkAC.createOscillator(), lg = inkAC.createGain();
+        o.type = 'sawtooth'; o.frequency.value = inkW > 4 ? 92 : 118; f.type = 'lowpass'; f.frequency.value = 1100; g.gain.value = 0.06; l.frequency.value = 9; lg.gain.value = 4;
+        l.connect(lg); lg.connect(o.frequency); o.connect(f); f.connect(g); g.connect(inkAC.destination); o.start(); l.start(); inkOsc = [o, l];
+      } else if (inkOsc) { inkOsc.forEach(function (x) { try { x.stop(); } catch (err) {} }); inkOsc = null; }
+    } catch (err) { inkOsc = null; }
+  }
+  function inkSize() { if (!inkSvg) return; inkSvg.style.height = '0px'; inkSvg.style.height = Math.max(document.documentElement.scrollHeight, window.innerHeight) + 'px'; }
+  function inkEnd(toast) {
+    if (!inkOn) return; inkOn = false; var had = inkSvg && inkSvg.childNodes.length > 0;
+    inkRun(false); if (inkSvg) inkSvg.remove(); if (inkBar) inkBar.remove(); if (inkMach) inkMach.remove(); inkSvg = inkBar = inkMach = inkCur = null; window.removeEventListener('resize', inkSize);
+    if (!toast) return; $all('.inktoast').forEach(function (x) { x.remove(); });
+    var en = document.documentElement.lang === 'en', scope = PREVIEW ? ($all('.view').filter(function (v) { return !v.hidden && v.offsetParent !== null; })[0] || document) : document;
+    var link = scope.querySelector('.site-header .cta a'), t = document.createElement('div'); t.className = 'inktoast'; t.setAttribute('role', 'status');
+    t.innerHTML = '<span>' + (had ? (en ? 'Not bad. Leave the rest to us.' : 'Nicht schlecht. Den Rest überlässt du besser uns.') : (en ? 'Nothing inked yet? No problem. Leave it to us.' : 'Noch nichts gestochen? Kein Problem. Überlass es uns.')) + '</span>' + (link ? ' <a href="' + link.getAttribute('href') + '">' + (en ? 'Request an appointment' : 'Termin anfragen') + '</a>' : '');
+    document.body.appendChild(t); t.addEventListener('click', function () { t.remove(); }); setTimeout(function () { t.remove(); }, 8000);
+  }
+  function ink() {
+    if (inkOn || y97On) return; inkOn = true; inkCol = '#000'; inkW = 3;
+    var en = document.documentElement.lang === 'en';
+    inkSvg = document.createElementNS(NS, 'svg'); inkSvg.setAttribute('class', 'inksvg'); inkSvg.setAttribute('aria-hidden', 'true');
+    inkBar = document.createElement('div'); inkBar.className = 'inkbar'; inkBar.setAttribute('role', 'toolbar');
+    inkBar.innerHTML = '<span class="inkmsg">' + (en ? 'Your machine. Press, hold and draw.' : 'Deine Maschine. Drücken, halten, stechen.') + '</span>' +
+      '<button type="button" class="inkdot on" data-ink-col="#000" style="background:#000" aria-label="' + (en ? 'Black' : 'Schwarz') + '"></button>' +
+      '<button type="button" class="inkdot" data-ink-col="#C23028" style="background:#C23028" aria-label="' + (en ? 'Red' : 'Rot') + '"></button>' +
+      '<button type="button" data-ink-w aria-pressed="false">Liner</button><button type="button" data-ink-snd aria-pressed="' + inkSnd + '">' + (en ? 'Sound: ' : 'Ton: ') + (inkSnd ? (en ? 'on' : 'an') : (en ? 'off' : 'aus')) + '</button>' +
+      '<button type="button" data-ink-wipe>' + (en ? 'Wipe off' : 'Abwischen') + '</button><button type="button" class="inkdone" data-ink-done>' + (en ? 'Done' : 'Fertig') + '</button>';
+    inkMach = document.createElement('div'); inkMach.className = 'inkmach'; inkMach.hidden = true; inkMach.innerHTML = MACH; inkMach.style.color = inkCol;
+    document.body.appendChild(inkSvg); document.body.appendChild(inkBar); document.body.appendChild(inkMach); inkSize(); window.addEventListener('resize', inkSize);
+    inkSvg.addEventListener('pointerdown', function (e) {
+      if (e.button) return; e.preventDefault(); try { inkSvg.setPointerCapture(e.pointerId); } catch (err) {}
+      inkMove(e); inkRun(true); inkCur = document.createElementNS(NS, 'path'); inkCur.setAttribute('stroke', inkCol); inkCur.setAttribute('stroke-width', inkW); inkCur.setAttribute('d', 'M' + e.pageX + ' ' + e.pageY + ' l0.1 0.1'); inkSvg.appendChild(inkCur);
+      try { if (navigator.vibrate) navigator.vibrate(12); } catch (err) {}
+    });
+    inkSvg.addEventListener('pointermove', function (e) { inkMove(e); if (!inkCur) return; inkCur.setAttribute('d', inkCur.getAttribute('d') + ' L' + Math.round(e.pageX) + ' ' + Math.round(e.pageY)); });
+    ['pointerup', 'pointercancel'].forEach(function (n) { inkSvg.addEventListener(n, function (e) { inkCur = null; inkRun(false); if (e.pointerType === 'touch' && inkMach) inkMach.hidden = true; }); });
+    inkSvg.addEventListener('pointerleave', function () { if (!inkCur && inkMach) inkMach.hidden = true; });
+    inkBar.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.inkCol) { inkCol = b.dataset.inkCol; inkMach.style.color = inkCol; $all('.inkdot').forEach(function (x) { x.classList.toggle('on', x === b); }); }
+      else if ('inkW' in b.dataset) { inkW = inkW > 4 ? 3 : 9; b.textContent = inkW > 4 ? 'Shader' : 'Liner'; b.setAttribute('aria-pressed', inkW > 4); }
+      else if ('inkSnd' in b.dataset) { inkSnd = !inkSnd; b.setAttribute('aria-pressed', inkSnd); b.textContent = (en ? 'Sound: ' : 'Ton: ') + (inkSnd ? (en ? 'on' : 'an') : (en ? 'off' : 'aus')); }
+      else if ('inkWipe' in b.dataset) { while (inkSvg.firstChild) inkSvg.removeChild(inkSvg.firstChild); }
+      else if ('inkDone' in b.dataset) inkEnd(true);
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a.logo,[data-ink]'); if (!a || inkOn || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    e.preventDefault(); inkTaps++; clearTimeout(inkT);
+    if (inkTaps >= 5) { inkTaps = 0; ink(); return; }
+    inkT = setTimeout(function () { inkTaps = 0; if (a.href) window.location.href = a.href; }, a.href ? 320 : 1500);
+  });
+  /* Startbild: Bilder wechseln sich ab. Am Handy (eine Spalte) laufen alle Bilder in derselben Spalte. */
+  $all('[data-slides]').forEach(function (bg) {
+    var slots = [].slice.call(bg.querySelectorAll('.slot')); if (!slots.length) return;
+    if (window.matchMedia && window.matchMedia('(max-width:860px)').matches) { slots.slice(1).forEach(function (s) { [].slice.call(s.querySelectorAll('img')).forEach(function (im) { im.classList.remove('on'); slots[0].appendChild(im); }); }); slots = [slots[0]]; }
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var turn = 0;
+    setInterval(function () {
+      if (document.hidden || y97On) return;
+      var s = slots[turn % slots.length], ims = s.querySelectorAll('img'), cur = s.querySelector('img.on'), i = [].indexOf.call(ims, cur), nx = ims[(i + 1) % ims.length]; turn++;
+      if (!nx || nx === cur) return;
+      var go = function () { if (cur) cur.classList.remove('on'); nx.classList.add('on'); };
+      if (nx.complete && nx.naturalWidth) go(); else { nx.loading = 'eager'; nx.addEventListener('load', go, { once: true }); }
+    }, slots.length > 1 ? 2600 : 4200);
+  });
+  /* Easter Egg 4: Dia-Abend. «dia» tippen oder dreimal schnell auf das © im Seitenfuss tippen. Weiter mit Pfeiltasten, Klick oder Tipp. */
+  var diaOn = false, diaBox = null, diaList = [], diaI = 0, diaTaps = [], diaAC = null, diaBusy = false;
+  function diaKlack() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; if (!diaAC) diaAC = new AC(); if (diaAC.state === 'suspended') diaAC.resume();
+      [0, 0.11].forEach(function (dt, k) {
+        var n = Math.floor(diaAC.sampleRate * 0.035), buf = diaAC.createBuffer(1, n, diaAC.sampleRate), d = buf.getChannelData(0);
+        for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+        var src = diaAC.createBufferSource(), f = diaAC.createBiquadFilter(), g = diaAC.createGain(); src.buffer = buf; f.type = 'bandpass'; f.frequency.value = k ? 900 : 1700; g.gain.value = 0.35;
+        src.connect(f); f.connect(g); g.connect(diaAC.destination); src.start(diaAC.currentTime + dt);
+      });
+    } catch (err) {}
+  }
+  function diaEnd() { if (!diaOn) return; diaOn = false; if (diaBox) diaBox.remove(); diaBox = null; document.documentElement.classList.remove('diaon'); }
+  function diaShow() {
+    var s = diaList[diaI], sl = diaBox.querySelector('.diaslide'), cap = diaBox.querySelector('.diacap'), en = document.documentElement.lang === 'en';
+    sl.innerHTML = ''; sl.className = 'diaslide' + (s.flip && !s.fixed ? ' flip' : '') + (s.img ? '' : ' txt');
+    if (s.img) { var im = s.img.cloneNode(false); im.removeAttribute('loading'); im.removeAttribute('width'); im.removeAttribute('height'); im.hidden = false; sl.appendChild(im); }
+    else sl.innerHTML = '<div class="diatxt"><b>' + s.t + '</b><span>' + s.s + '</span></div>';
+    cap.textContent = s.flip && !s.fixed ? (en ? 'Oops. Loaded upside down.' : 'Ups. Verkehrt eingelegt.') : (s.cap || ' ');
+    diaBox.querySelector('.diacnt').textContent = (diaI + 1) + ' / ' + diaList.length;
+  }
+  function diaGo(d) {
+    if (!diaOn || diaBusy) return; var s = diaList[diaI];
+    if (d > 0 && s.flip && !s.fixed) { s.fixed = true; diaKlack(); diaBox.querySelector('.diaslide').classList.remove('flip'); diaBox.querySelector('.diacap').textContent = s.cap; return; }
+    var n = diaI + d; if (n < 0) return; if (n >= diaList.length) { diaEnd(); return; }
+    var sl = diaBox.querySelector('.diaslide'); diaBusy = true; diaKlack(); sl.classList.add(d > 0 ? 'outl' : 'outr');
+    setTimeout(function () {
+      if (!diaOn) { diaBusy = false; return; }
+      diaI = n; diaShow(); sl.style.transition = 'none'; sl.classList.add(d > 0 ? 'outr' : 'outl'); void sl.offsetWidth; sl.style.transition = ''; sl.classList.remove('outl', 'outr'); diaBusy = false;
+    }, 280);
+  }
+  function dia() {
+    if (diaOn || inkOn || y97On) return;
+    var en = document.documentElement.lang === 'en', scope = PREVIEW ? ($all('.view').filter(function (v) { return !v.hidden && v.offsetParent !== null; })[0] || document) : document;
+    var src = scope.querySelector('.dias') || document.querySelector('.dias'); if (!src) return;
+    diaList = [{ t: en ? 'Slide night' : 'Dia-Abend', s: en ? '32 Tattoo since 1997' : '32 Tattoo seit 1997', cap: en ? 'Lights off. Next with arrow keys or a tap.' : 'Licht aus. Weiter mit Pfeiltaste oder Tipp.' }];
+    [].forEach.call(src.querySelectorAll('img'), function (im, k) { diaList.push({ img: im, cap: im.dataset.y + ' · ' + im.dataset.c, flip: k === 3 }); });
+    diaList.push({ t: en ? 'The end' : 'Ende', s: en ? 'Who turns the lights back on?' : 'Wer macht das Licht wieder an?', cap: '' });
+    diaI = 0; diaOn = true; diaBusy = false;
+    diaBox = document.createElement('div'); diaBox.className = 'dia'; diaBox.setAttribute('role', 'dialog'); diaBox.setAttribute('aria-label', en ? 'Slide night' : 'Dia-Abend');
+    diaBox.innerHTML = '<div class="diascreen" data-dia-next><div class="diaslide"></div><div class="diadust" aria-hidden="true"></div></div><p class="diacap" aria-live="polite"></p>' +
+      '<div class="diactl"><button type="button" data-dia-prev aria-label="' + (en ? 'Back' : 'Zurück') + '">‹</button><span class="diacnt"></span><button type="button" data-dia-next aria-label="' + (en ? 'Next' : 'Weiter') + '">›</button>' +
+      '<button type="button" class="diaoff" data-dia-end>' + (en ? 'Lights on' : 'Licht an') + '</button></div>';
+    document.body.appendChild(diaBox); document.documentElement.classList.add('diaon'); diaShow(); diaKlack();
+    diaBox.addEventListener('click', function (e) {
+      if (e.target.closest('[data-dia-end]')) diaEnd(); else if (e.target.closest('[data-dia-prev]')) diaGo(-1); else if (e.target.closest('[data-dia-next]')) diaGo(1);
+    });
+  }
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('[data-dia]')) return;
+    var now = Date.now(); diaTaps = diaTaps.filter(function (x) { return now - x < 1500; }); diaTaps.push(now);
+    if (diaTaps.length >= 3) { diaTaps = []; dia(); }
+  });
+  try { console.log('%c32 Tattoo%c  As ancient as time, as modern as tomorrow.  (Tipp: einmal «32» tippen. Oder «1997». Oder «ink». Oder «dia».)', 'background:#C23028;color:#fff;font-weight:700;padding:2px 8px', ''); } catch (e) {}
+
+  status(); setInterval(status, 60000); preselect();
+})();

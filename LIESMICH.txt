@@ -1,0 +1,41 @@
+32 Tattoo – Website-Paket für den Hoster (Stand 27.11.2026)
+==========================================================
+
+Was das ist
+Eine fertige statische Website (nur HTML, CSS, JavaScript und Bilder). Es braucht keine Datenbank,
+kein PHP und kein CMS. Deutsch liegt im Hauptordner, Englisch im Ordner en/.
+
+Aufschalten
+1. Den ganzen Inhalt dieses Ordners ins Hauptverzeichnis der Domain 32tattoo.com laden (Ordnerstruktur beibehalten).
+2. 404.html als Fehlerseite einrichten.
+3. HTTPS aktivieren.
+Die Adressen in sitemap.xml, robots.txt und in den Seiten (canonical) gehen von https://32tattoo.com/ aus.
+
+Inhalt
+- index.html und weitere .html-Dateien: deutsche Seiten
+- en/: englische Seiten
+- 404.html: Fehlerseite
+- robots.txt, sitemap.xml: für Suchmaschinen
+- assets/style.css: Gestaltung und Farben (Farben ganz oben unter :root)
+- assets/site.js: Menü, Öffnungsstatus, Galerie, Startbild, Formulare
+- assets/config.js: Einstellungen, ohne Programmierkenntnisse anpassbar
+- assets/img/: Bilder, fürs Web verkleinert (WebP)
+
+Vor dem Aufschalten noch zu erledigen
+1. assets/config.js: Die Zeiten für das 15-Minuten-Vorgespräch sind BEISPIELE. Pro Artist die echten Zeiten eintragen
+   oder den Link zur Kalender-Buchungsseite (booking).
+2. assets/config.js: «wait» pro Artist ausfüllen (Text für «Nächster freier Termin»), sonst steht ein Platzhalter.
+3. Formular: Anfragen gehen über den Dienst FormSubmit an 32tattoobern@gmail.com. Beim allerersten Absenden kommt
+   eine Bestätigungs-Mail an diese Adresse. Erst nach dem Klick auf den Link darin werden Anfragen zugestellt.
+   Wer lieber einen eigenen Formular-Versand nutzt: formEndpoint in assets/config.js ersetzen.
+4. impressum.html und en/impressum.html: Inhaber, Rechtsform und Datenschutzerklärung ergänzen.
+5. Infos, «Was kostet ein Tattoo?»: Richtpreise vom Shop bestätigen lassen.
+6. Schriftzug «32 Tattoo»: aus einem Foto nachgezeichnet. Wenn es die Originaldatei gibt, ersetzen.
+7. Bilder: Die neuesten Tattoo-Bilder stammen von den Instagram-Profilen der Artists. Einverständnis der Artists einholen.
+   Keenan: Porträt und mehr Tattoo-Bilder fehlen noch.
+8. Englische Texte gegenlesen (übersetzt von Claude).
+9. Schrift: Raleway wird von Google Fonts geladen. Wer das aus Datenschutzgründen nicht will, hostet die Schrift selbst.
+
+Versteckte Extras (Easter Eggs)
+«32», «1997», «ink» oder «dia» auf der Tastatur tippen. Am Handy: dreimal auf «32Tattoo» oder das © im Fussbereich,
+dreimal auf die Jahreszahl 1997, fünfmal auf den Schriftzug.
