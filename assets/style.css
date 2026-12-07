@@ -611,7 +611,7 @@ a.logo svg{height:84px;width:auto;fill:#fff;stroke:var(--red);stroke-width:10;st
 /* A: Bilderwand, auf allen Stil-Seiten gleich: 4 Bilder in einer Reihe, darunter das Band mit dem Knopf */
 .sv-wall{padding:0;background:#000}
 .sv-wallgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px 0}
-.sv-wall .sv-tile img{aspect-ratio:4/5}
+.sv-wall .sv-tile img{aspect-ratio:4/5;border-radius:0}
 .sv-wall .sv-tag{font-size:15px;padding:9px 12px}
 .sv-band{background:var(--soft);color:#000}
 .sv-band .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding-top:22px;padding-bottom:22px}
