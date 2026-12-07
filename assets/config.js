@@ -4,13 +4,13 @@
    slots:   Zeitslots für das Vorgespräch, die auf der Seite zur Auswahl stehen (siehe unten).
    email:   Adresse, an die Terminanfragen für diesen Artist gehen (leer = Studio-Adresse). */
 window.SITE_CONFIG = {
-  studioEmail: '32tattoobern@gmail.com',
+  studioEmail: 'christina.k.schmid@gmail.com',
   // Anfragen gehen automatisch an die Shop-Adresse, über den Dienst FormSubmit (kein Konto nötig).
   // WICHTIG: Beim allerersten Absenden schickt FormSubmit eine Bestätigungs-Mail an diese Adresse.
   // Erst nach dem Klick auf den Link darin werden Anfragen zugestellt.
   // Abschalten: formEndpoint auf '' setzen, dann wird die Anfrage wieder als E-Mail vorbereitet.
   formService: 'formsubmit',
-  formEndpoint: 'https://formsubmit.co/ajax/32tattoobern@gmail.com',
+  formEndpoint: 'https://formsubmit.co/ajax/christina.k.schmid@gmail.com',
   // wait: Text für «Nächster freier Termin» pro Artist, z. B. 'in etwa 3 Wochen'. Leer = Platzhalter.
   // booking: Eigenes Buchungssystem für Vorgespräche. Die Buchungen liegen in Firebase (Projekt «32tattoo», Standort Zürich).
   //          Diese Angaben sind keine Passwörter, sie dürfen in der Website stehen. Der Schutz liegt in den Regeln der Datenbank.
@@ -20,10 +20,10 @@ window.SITE_CONFIG = {
   artists: {
     // slots: Zeiten für das 15-Minuten-Vorgespräch pro Wochentag (1 = Montag ... 6 = Samstag).
     // BEISPIEL-ZEITEN: bitte pro Artist anpassen. Leere Liste oder fehlender Tag = kein Slot.
-    andreas: { name: 'Ändu', email: '32tattoobern@gmail.com', booking: '', wait: '', slots: { 2: ['12:00', '12:20', '12:40'], 4: ['17:30', '17:50', '18:10'] } },
-    toebu:   { name: 'Töbu',    email: '', booking: '', wait: '', slots: { 1: ['12:00', '12:20', '12:40'], 3: ['17:30', '17:50', '18:10'] } },
-    fabian:  { name: 'Fabian',  email: 'fabian.o@gmx.ch', booking: '', wait: '', slots: { 3: ['12:00', '12:20', '12:40'], 5: ['17:30', '17:50', '18:10'] } },
-    vanessa: { name: 'Vanessa', email: 'vanessa.a.doutora.tattoos@gmail.com', booking: '', wait: '', slots: { 2: ['17:30', '17:50', '18:10'], 6: ['12:00', '12:20', '12:40'] } },
-    keenan:  { name: 'Keenan',  email: '', booking: '', wait: '', slots: { 4: ['12:00', '12:20', '12:40'], 6: ['15:00', '15:20', '15:40'] } }
+    andreas: { name: 'Ändu', email: 'christina.k.schmid@gmail.com', booking: '', wait: '', slots: { 2: ['12:00', '12:20', '12:40'], 4: ['17:30', '17:50', '18:10'] } },
+    toebu:   { name: 'Töbu',    email: 'christina.k.schmid@gmail.com', booking: '', wait: '', slots: { 1: ['12:00', '12:20', '12:40'], 3: ['17:30', '17:50', '18:10'] } },
+    fabian:  { name: 'Fabian',  email: 'christina.k.schmid@gmail.com', booking: '', wait: '', slots: { 3: ['12:00', '12:20', '12:40'], 5: ['17:30', '17:50', '18:10'] } },
+    vanessa: { name: 'Vanessa', email: 'christina.k.schmid@gmail.com', booking: '', wait: '', slots: { 2: ['17:30', '17:50', '18:10'], 6: ['12:00', '12:20', '12:40'] } },
+    keenan:  { name: 'Keenan',  email: 'christina.k.schmid@gmail.com', booking: '', wait: '', slots: { 4: ['12:00', '12:20', '12:40'], 6: ['15:00', '15:20', '15:40'] } }
   }
 };
