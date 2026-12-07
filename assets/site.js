@@ -625,26 +625,58 @@
     var en = document.documentElement.lang === 'en';
     var box = document.createElement('div'); box.className = 'egg'; box.setAttribute('role', 'status');
     box.innerHTML = '<div class="eggcar"><p>' + (en ? 'By the way: 32 is not the house number. It is the ’32 Ford.' : 'Übrigens: 32 ist nicht die Hausnummer. Es ist der 32er Ford.') + '</p>' +
-      '<svg viewBox="0 0 330 140" width="330" height="140" aria-hidden="true"><g stroke="#000" stroke-linejoin="round" stroke-linecap="round">' +
-      /* 32er Ford Hot Rod: gechopptes Coupé, keine Kotflügel, grosse Hinterräder, stehender Kühlergrill, Flammen */
-      '<path d="M44 98 H286" stroke-width="7"/>' +
-      '<path d="M214 96 L262 112" stroke-width="5"/>' +
-      '<path d="M30 96 L30 68 Q30 60 38 58 L58 55 L64 34 Q65 28 72 28 L118 28 Q124 28 126 34 L133 54 L226 60 L226 96 Z" fill="#C23028" stroke-width="4"/>' +
-      '<path d="M73 35 L115 35 L121 52 L70 52 Z" fill="#dfeef2" stroke-width="3"/><path d="M95 35 V52" stroke-width="2.5"/>' +
-      '<path d="M133 54 V96 M92 56 V96" stroke-width="2.5"/>' +
-      '<path d="M224 64 C202 56 194 74 172 62 C184 76 160 78 144 66 C158 84 182 84 200 80 C192 88 210 90 224 88 Z" fill="#F4CF7A" stroke-width="2.5"/>' +
-      '<path d="M218 72 C206 68 200 78 188 73 C196 82 208 82 218 82 Z" fill="#E8742A" stroke-width="2"/>' +
-      '<rect x="224" y="54" width="13" height="44" rx="3" fill="#c9c9c9" stroke-width="3.5"/><path d="M228.500 60 V92 M232.500 60 V92" stroke-width="1.5"/>' +
-      '<path d="M240 82 V72" stroke-width="3"/><circle cx="242" cy="68" r="7" fill="#F4CF7A" stroke-width="3"/>' +
-      '<path d="M150 92 H206 M150 92 Q140 92 132 100 L112 104" fill="none" stroke="#000" stroke-width="7"/><path d="M150 92 H206 M150 92 Q140 92 132 100 L112 104" fill="none" stroke="#c9c9c9" stroke-width="3.5"/>' +
-      '<text x="113" y="84" text-anchor="middle" font-family="Raleway,Arial,sans-serif" font-weight="700" font-size="24" fill="#fff" stroke-width="1">32</text>' +
-      '<g class="eggwheel"><circle cx="58" cy="106" r="28" fill="#000" stroke-width="2"/><circle cx="58" cy="106" r="15" fill="#C23028" stroke-width="2"/><circle cx="58" cy="106" r="5" fill="#c9c9c9" stroke-width="2"/><path d="M58 91 V121 M43 106 H73" stroke-width="3"/></g>' +
-      '<g class="eggwheel w2"><circle cx="266" cy="114" r="21" fill="#000" stroke-width="2"/><circle cx="266" cy="114" r="10" fill="#C23028" stroke-width="2"/><circle cx="266" cy="114" r="3" fill="#c9c9c9" stroke-width="1.5"/><path d="M266 104 V124 M256 114 H276" stroke-width="2.5"/></g>' +
-      '</g>' +
-      '</svg></div>';
+      /* 32er Ford Highboy: gechopptes 3-Fenster-Coupé ohne Kotflügel, offener Flathead V8, Lakes Pipes. Masse in Zoll, Radstand 106. */
+      '<svg viewBox="3 7 158 71" width="380" height="171" aria-hidden="true"><defs><linearGradient id="eggbody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D2463D"/><stop offset=".45" stop-color="#C23028"/>' +
+      '<stop offset="1" stop-color="#9C241D"/></linearGradient><linearGradient id="eggchrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#c9ccd0"/>' +
+      '<stop offset=".55" stop-color="#8d9196"/><stop offset="1" stop-color="#e3e5e8"/></linearGradient><linearGradient id="eggglass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9f3f5"/>' +
+      '<stop offset="1" stop-color="#9fb9c0"/></linearGradient></defs><ellipse cx="84" cy="75.2" rx="76" ry="1.8" fill="#000" opacity=".2"/><g fill="none" stroke-linecap="round">' +
+      '<path d="M146 59.9 L113 58.6 L146 63.3" stroke="#8d9196" stroke-width="1"/><path d="M142.6 61 L140.4 54.5" stroke="#c9ccd0" stroke-width="1.5"/><path d="M42 56.8 L69 58 L42 60.6" stroke="#444" stroke-width="1"/></g>' +
+      '<g class="eggbody"><g transform="rotate(1.3 40 58.5) translate(0 3)"><rect x="138.4" y="24.6" width="4" height="25" fill="#262626"/>' +
+      '<path d="M132.6 33 Q137.5 32 139.4 27.5" fill="none" stroke="#222" stroke-width="1.5" stroke-linecap="round"/><rect x="109.5" y="36.5" width="25" height="12" rx="1" fill="#33363a"/>' +
+      '<rect x="110.5" y="31.2" width="23" height="6" rx=".8" fill="url(#eggchrome)" stroke="#777" stroke-width=".25"/>' +
+      '<path d="M112.5 32 V36.4 M114 32 V36.4 M115.5 32 V36.4 M117 32 V36.4 M118.5 32 V36.4 M120 32 V36.4 M121.5 32 V36.4 M123 32 V36.4 M124.5 32 V36.4 M126 32 V36.4 M127.5 32 V36.4 M129 32 V36.4 M130.5 32 V36.4 M132 32 V36.4 " stroke="#80858a" stroke-width=".3"/>' +
+      '<rect x="114" y="28" width="3" height="3.4" rx=".4" fill="#b08a3c"/><rect x="113.5" y="25.6" width="4" height="2.5" rx="1.1" fill="url(#eggchrome)" stroke="#777" stroke-width=".2"/>' +
+      '<rect x="120" y="28" width="3" height="3.4" rx=".4" fill="#b08a3c"/><rect x="119.5" y="25.6" width="4" height="2.5" rx="1.1" fill="url(#eggchrome)" stroke="#777" stroke-width=".2"/>' +
+      '<rect x="126" y="28" width="3" height="3.4" rx=".4" fill="#b08a3c"/><rect x="125.5" y="25.6" width="4" height="2.5" rx="1.1" fill="url(#eggchrome)" stroke="#777" stroke-width=".2"/>' +
+      '<circle cx="134.6" cy="42" r="2.6" fill="#1c1c1c"/><circle cx="134.6" cy="42" r="1" fill="#8d9196"/><path d="M9 48 H150 Q154.8 48.2 155.2 51.6 Q154 53.8 150 54 H9 Z" fill="#151515"/>' +
+      '<path d="M19 50.4 H149.5" stroke="#5b5b5b" stroke-width=".45" fill="none"/><rect x="8.8" y="46.4" width="6" height="7.4" rx="2" fill="#8E1F19"/><rect x="7.4" y="49.4" width="1.4" height="3" rx=".7" fill="url(#eggchrome)"/>' +
+      '<g fill="none" stroke-linecap="round"><path d="M115 41.5 q-1 7.5 -8 9.6" stroke="#6f7378" stroke-width="2.5"/><path d="M115 41.5 q-1 7.5 -8 9.6" stroke="#eef0f2" stroke-width="1.7"/>' +
+      '<path d="M121 41.5 q-1 7.5 -8 9.6" stroke="#6f7378" stroke-width="2.5"/><path d="M121 41.5 q-1 7.5 -8 9.6" stroke="#eef0f2" stroke-width="1.7"/><path d="M127 41.5 q-1 7.5 -8 9.6" stroke="#6f7378" stroke-width="2.5"/>' +
+      '<path d="M127 41.5 q-1 7.5 -8 9.6" stroke="#eef0f2" stroke-width="1.7"/><path d="M120 51.6 H72" stroke="#6f7378" stroke-width="3"/><path d="M120 51.4 H72" stroke="#eef0f2" stroke-width="2.1"/>' +
+      '<path d="M119 50.8 H73" stroke="#fff" stroke-width=".5"/></g><ellipse cx="71.6" cy="51.5" rx=".7" ry="1.4" fill="#444"/>' +
+      '<path d="M105 48 V23.4 L98.6 21 L96.7 11 Q96.3 8.8 92.8 8.6 L62 8 C51 7.9 43.2 10 40.2 15.6 L37.6 21.4 C29.5 23 20.5 28 16 37.5 Q14.2 42 14.6 48 Z" fill="url(#eggbody)" stroke="#8E1F19" stroke-width=".5" stroke-linejoin="round"/>' +
+      '<path d="M45 10.9 C50 9.4 56 9 62 9 L91 9.5" fill="none" stroke="#E0564C" stroke-width=".7" stroke-linecap="round" opacity=".8"/>' +
+      '<path d="M21 31.5 C25 26.5 31 23.8 38 22.6 L104 22.6" fill="none" stroke="#8E1F19" stroke-width=".45"/>' +
+      '<path d="M24 31 C28 27 33 25 39 24.2 L103 24.2" fill="none" stroke="#E0564C" stroke-width=".6" stroke-linecap="round" opacity=".7"/>' +
+      '<path d="M68.5 20.6 V13.9 Q68.5 12.1 70.3 12.1 H93 Q94.6 12.1 94.9 13.6 L96.3 20.6 Z" fill="#20262a"/><path d="M69.3 20.6 V14 Q69.3 12.9 70.5 12.9 H92.8 Q93.9 12.9 94.1 13.9 L95.4 20.6 Z" fill="url(#eggglass)" opacity=".9"/>' +
+      '<path d="M83.5 20.6 Q84 16.4 88.8 16.2" fill="none" stroke="#20262a" stroke-width="1"/><path d="M72 20.6 V16.4 Q72 14.6 74 14.6 H76.5 V20.6 Z" fill="#20262a" opacity=".75"/>' +
+      '<path d="M79.4 13.1 L75.6 20.4 M82.2 13.1 L78.4 20.4" stroke="#fff" stroke-width=".6" opacity=".55"/><path d="M67 10.4 V47.2 H98.2 V21.2" fill="none" stroke="#8E1F19" stroke-width=".45"/>' +
+      '<rect x="91.2" y="25.6" width="4" height="1.1" rx=".55" fill="url(#eggchrome)" stroke="#777" stroke-width=".2"/><rect x="66.3" y="27" width="1.4" height="2" rx=".4" fill="url(#eggchrome)"/>' +
+      '<rect x="66.3" y="40" width="1.4" height="2" rx=".4" fill="url(#eggchrome)"/><text x="82.5" y="41.5" text-anchor="middle" font-family="Raleway,Arial,sans-serif" font-weight="800" font-size="13" fill="#F6ECD9">32</text>' +
+      '<ellipse cx="15.9" cy="41" rx=".9" ry="1.5" fill="#ff5a3c" stroke="#ddd" stroke-width=".3"/><path d="M105 21.7 L142.4 22.1 V24.7 L105 24.4 Z" fill="url(#eggbody)" stroke="#8E1F19" stroke-width=".4" stroke-linejoin="round"/>' +
+      '<path d="M106 22.5 L141.8 22.9" stroke="#E0564C" stroke-width=".5" opacity=".8"/>' +
+      '<path d="M142.2 22.2 Q142.4 21.5 144.6 21.5 Q147.9 21.6 148.5 24.2 L149.7 48.6 Q149.8 51.8 146.6 51.8 H142.2 Z" fill="url(#eggbody)" stroke="#8E1F19" stroke-width=".45" stroke-linejoin="round"/>' +
+      '<path d="M148.8 25 L150.3 26.2 L151 48.4 L149.8 49.8 Z" fill="url(#eggchrome)" stroke="#777" stroke-width=".2"/><path d="M152.6 49 L152.6 38.6" stroke="#8d9196" stroke-width="1" fill="none"/>' +
+      '<path d="M148.8 35.5 Q149.4 32.5 153 32.4 Q155 32.5 155 35.5 Q155 38.5 153 38.6 Q149.4 38.5 148.8 35.5 Z" fill="#151515" stroke="#000" stroke-width=".25"/>' +
+      '<path d="M154 32.5 Q156 33 156 35.5 Q156 38 154 38.5 Z" fill="url(#eggchrome)" stroke="#777" stroke-width=".25"/></g></g><g class="eggwheel"><circle cx="40" cy="58.5" r="15.5" fill="#151515"/>' +
+      '<circle cx="40" cy="58.5" r="14" fill="none" stroke="#3a3a3a" stroke-width=".5"/><circle cx="40" cy="58.5" r="9.9" fill="none" stroke="#2c2c2c" stroke-width=".5"/><circle cx="40" cy="58.5" r="8.6" fill="url(#eggchrome)"/>' +
+      '<circle cx="40" cy="58.5" r="7.1" fill="#C23028" stroke="#6d1711" stroke-width=".35"/><circle cx="45.52" cy="60.29" r=".62" fill="#5a120d"/><circle cx="40.00" cy="64.30" r=".62" fill="#5a120d"/>' +
+      '<circle cx="34.48" cy="60.29" r=".62" fill="#5a120d"/><circle cx="36.59" cy="53.81" r=".62" fill="#5a120d"/><circle cx="43.41" cy="53.81" r=".62" fill="#5a120d"/>' +
+      '<circle cx="40" cy="58.5" r="3.956" fill="url(#eggchrome)" stroke="#777" stroke-width=".25"/><path d="M37.55 57.71 a2.61 2.61 0 0 1 2.97 -1.98" fill="none" stroke="#fff" stroke-width=".7" stroke-linecap="round"/>' +
+      '<circle cx="40" cy="50.7" r=".5" fill="#333"/></g><g class="eggwheel w2"><circle cx="146" cy="61.5" r="12.5" fill="#151515"/><circle cx="146" cy="61.5" r="11" fill="none" stroke="#3a3a3a" stroke-width=".5"/>' +
+      '<circle cx="146" cy="61.5" r="8.9" fill="none" stroke="#2c2c2c" stroke-width=".5"/><circle cx="146" cy="61.5" r="7.6" fill="url(#eggchrome)"/><circle cx="146" cy="61.5" r="6.1" fill="#C23028" stroke="#6d1711" stroke-width=".35"/>' +
+      '<circle cx="150.57" cy="62.98" r=".62" fill="#5a120d"/><circle cx="146.00" cy="66.30" r=".62" fill="#5a120d"/><circle cx="141.43" cy="62.98" r=".62" fill="#5a120d"/><circle cx="143.18" cy="57.62" r=".62" fill="#5a120d"/>' +
+      '<circle cx="148.82" cy="57.62" r=".62" fill="#5a120d"/><circle cx="146" cy="61.5" r="3.496" fill="url(#eggchrome)" stroke="#777" stroke-width=".25"/>' +
+      '<path d="M143.83 60.80 a2.31 2.31 0 0 1 2.62 -1.75" fill="none" stroke="#fff" stroke-width=".7" stroke-linecap="round"/><circle cx="146" cy="54.7" r=".5" fill="#333"/></g></svg>' +
+      '</div>';
     document.body.appendChild(box);
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (still) box.classList.add('still');
+    else {
+      /* Räder drehen so schnell, wie das Auto fährt (hinten 31 Zoll, vorn 25 Zoll) */
+      var cw = box.querySelector('svg').getBoundingClientRect().width || 380, v = (window.innerWidth + 430) / 6;
+      [].forEach.call(box.querySelectorAll('.eggwheel'), function (w) { w.style.animationDuration = (2 * Math.PI * (w.classList.contains('w2') ? 12.5 : 15.5) * cw / 158 / v).toFixed(2) + 's'; });
+    }
     setTimeout(function () { box.remove(); eggBusy = false; }, still ? 5000 : 6200);
   }
   document.addEventListener('keydown', function (e) {

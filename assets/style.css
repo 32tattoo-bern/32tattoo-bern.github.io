@@ -440,14 +440,18 @@ details.stepmore .prices h2{font-size:18px}
 
 /* --- Easter Egg: der 32er Ford --- */
 [data-egg]{cursor:default}
-.egg{position:fixed;left:0;right:0;bottom:78px;height:220px;pointer-events:none;z-index:60;overflow:hidden}
+.egg{position:fixed;left:0;right:0;bottom:78px;height:250px;pointer-events:none;z-index:60;overflow:hidden}
 .eggcar{position:absolute;left:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:6px;animation:eggdrive 6s linear forwards}
 .eggcar p{margin:0;background:#000;color:#fff;font-weight:700;font-size:15px;padding:8px 14px;border-radius:6px;max-width:280px;text-align:center}
 .eggwheel{transform-box:fill-box;transform-origin:center;animation:eggspin .5s linear infinite}
-@keyframes eggdrive{from{transform:translateX(-350px)}to{transform:translateX(100vw)}}
+@keyframes eggdrive{from{transform:translateX(-430px)}to{transform:translateX(100vw)}}
+.eggcar svg{display:block}
+.eggbody{animation:eggbob .14s ease-in-out infinite alternate}
+@keyframes eggbob{to{transform:translateY(.28px)}}
+@media(max-width:560px){.eggcar svg{width:300px;height:135px}}
 @keyframes eggspin{to{transform:rotate(360deg)}}
 .egg.still .eggcar{animation:none;left:50%;transform:translateX(-50%)}
-.egg.still .eggwheel{animation:none}
+.egg.still .eggwheel,.egg.still .eggbody{animation:none}
 
 /* Easter Egg 1997 */
 [data-egg97]{cursor:default}
