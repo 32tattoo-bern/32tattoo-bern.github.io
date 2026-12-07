@@ -5,12 +5,12 @@
    email:   Adresse, an die Terminanfragen für diesen Artist gehen (leer = Studio-Adresse). */
 window.SITE_CONFIG = {
   studioEmail: 'christina.k.schmid@gmail.com',
-  // Anfragen gehen automatisch an die Shop-Adresse, über den Dienst FormSubmit (kein Konto nötig).
-  // WICHTIG: Beim allerersten Absenden schickt FormSubmit eine Bestätigungs-Mail an diese Adresse.
-  // Erst nach dem Klick auf den Link darin werden Anfragen zugestellt.
-  // Abschalten: formEndpoint auf '' setzen, dann wird die Anfrage wieder als E-Mail vorbereitet.
-  formService: 'formsubmit',
-  formEndpoint: 'https://formsubmit.co/ajax/christina.k.schmid@gmail.com',
+  // Anfragen und Buchungen werden über ein eigenes Google-Skript verschickt («32 Tattoo Mail-Versand», script.google.com).
+  // An welche Adressen die Mails gehen, steht im Skript selbst (STUDIO und ARTISTS), nicht hier.
+  // Abschalten: mailEndpoint auf '' setzen, dann wird die Anfrage wieder als E-Mail vorbereitet.
+  formService: 'gas',
+  mailEndpoint: 'https://script.google.com/macros/s/AKfycbyW7f17U8IIs5Z9egMXzbSE7sLthn_gSov8hKgT6MokO_xNXduorg0Ji4JVCBec9h5K/exec',
+  formEndpoint: '',
   // wait: Text für «Nächster freier Termin» pro Artist, z. B. 'in etwa 3 Wochen'. Leer = Platzhalter.
   // booking: Eigenes Buchungssystem für Vorgespräche. Die Buchungen liegen in Firebase (Projekt «32tattoo», Standort Zürich).
   //          Diese Angaben sind keine Passwörter, sie dürfen in der Website stehen. Der Schutz liegt in den Regeln der Datenbank.
