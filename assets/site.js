@@ -220,7 +220,9 @@
   /* Buchungen frisch vom Server holen, damit neue Anfragen ohne Neuladen der Seite erscheinen. */
   function bkFresh() { if (LIVE && fbAuth && bkWho) fbLoadMine().then(function () { if (bkBox) bkDraw(); }, function () {}); }
   function bkOpen(who) {
-    if (!BOOK) return; if (who && !LIVE) { bkWho = who; bkTab = 1; }
+    if (!BOOK) return;
+    if (LIVE && !bkLoaded) { fbEnsure().then(function () { bkOpen(who); }); return; }
+    if (who && !LIVE) { bkWho = who; bkTab = 1; }
     if (!bkBox) { bkBox = document.createElement('div'); bkBox.className = 'bk'; bkBox.setAttribute('role', 'dialog'); bkBox.setAttribute('aria-label', BKT[bkLang()].title); document.body.appendChild(bkBox); document.documentElement.classList.add('bkon'); }
     bkDraw(); bkBox.scrollTop = 0;
     if (LIVE && !fbAuth) fbRestore();
@@ -280,6 +282,8 @@
   function fsStr(v) { return { stringValue: String(v == null ? '' : v) }; }
   function fsId(b) { return b.a + '_' + b.d + '_' + b.t; }
   function fsDocName(col, id) { return FS_ROOT + '/' + col + '/' + id; }
+  var fbP = null;
+  function fbEnsure() { return fbP || (fbP = fbLoad()); }
   function fbLoad() {
     var today = isoDay(new Date()), m = BK.get();
     return Promise.all([
@@ -410,7 +414,8 @@
     fbReq(FS_URL + ':commit', { method: 'POST', body: JSON.stringify({ writes: [{ delete: fsDocName('bookings', id) }, { delete: fsDocName('taken', id) }].concat(dels) }) }, true)
       .then(function () { BK.cancel(id); delete BK.get().taken[id]; fbBusy(false, okMsg || ''); }, function () { fbBusy(false, BKT[bkLang()].netFail); });
   }
-  if (LIVE) fbLoad().then(function () { $all('form[data-form="termin"]').forEach(function (f) { if (!f.hidden) renderSlots(f); }); });
+  /* Freie Zeiten nur dort bei Firebase abrufen, wo sie gebraucht werden: auf der Seite mit dem Formular (und im Artist-Bereich, siehe bkOpen). */
+  if (LIVE && document.querySelector('form[data-form="termin"]')) fbEnsure().then(function () { $all('form[data-form="termin"]').forEach(function (f) { if (!f.hidden) renderSlots(f); }); });
 
   var DAYS = { de: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] };
   var SLOT_TXT = { de: { pick: 'Wähle oben zuerst deinen Artist, dann siehst du die freien Zeiten.', none: 'Im Moment sind hier keine Zeiten frei. Schreib deine Wunschzeit ins Feld «Deine Idee».', need: 'Bitte wähle einen Zeitslot für das Vorgespräch.' },
