@@ -580,6 +580,12 @@ a.logo svg{height:84px;width:auto;fill:#fff;stroke:var(--red);stroke-width:10;st
 .bklogin input{font:inherit;padding:12px 14px;border:2px solid #000;border-radius:10px;background:#fff;color:#000}
 .bkmsg{background:#fff3cd;border-left:4px solid #b58900;padding:10px 14px;margin:0 0 16px}
 
+.shopgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.shopgrid a{display:block;aspect-ratio:4/3;overflow:hidden;border-radius:6px}
+.shopgrid img{width:100%;height:100%;object-fit:cover;display:block}
+@media (max-width:700px){.shopgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+#shop{scroll-margin-top:90px}
+
 /* Rosa, Creme und Rot: Die Hauptfarbe ist hell, darum dunkle Schrift auf den rosa Flaechen */
 .nav a,.menu-btn{color:#151515}.menu-btn{border-color:#151515}
 .red,.site-header,.site-footer,.aside{color:#151515}
