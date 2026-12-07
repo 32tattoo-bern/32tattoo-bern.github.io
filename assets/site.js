@@ -131,7 +131,7 @@
           verify: 'Wir haben dir ein E-Mail geschickt. Klick auf den Link darin, um deine Adresse zu bestätigen. Danach hier weiter.', verified: 'Ich habe bestätigt', resend: 'E-Mail nochmals senden', resetSent: 'Wir haben dir ein E-Mail zum Zurücksetzen des Passworts geschickt.',
           noArtist: 'Diese Adresse ist nicht als Artist hinterlegt. Melde dich bei der Person, die die Website betreut.', authFail: 'Das hat nicht geklappt. Prüfe E-Mail-Adresse und Passwort.', netFail: 'Keine Verbindung. Versuch es später noch einmal.', hello: 'Angemeldet als', busy: 'Einen Moment …',
           open: 'Für Artists (Demo)', title: 'Artist-Bereich', sub: 'Demo', back: 'Zurück zur Website', who: 'Wer bist du?', login: 'In der echten Version meldet sich jeder Artist mit seinem Passwort an.',
-          tab1: 'Meine Vorgespräche', tab2: 'Wann ich Zeit habe', none: 'Noch keine Vorgespräche gebucht.', cancel: 'Absagen', free: 'frei', from: 'von', to: 'bis', hint: 'Hake die Tage an, an denen du Zeit hast, und wähle von wann bis wann. Daraus entstehen die Zeiten, die Kunden buchen können. Ein Vorgespräch dauert 15 Minuten.', slots: 'Zeiten', saved: 'Gespeichert', reset: 'Demo zurücksetzen', idea: 'Idee',
+          tab1: 'Meine Vorgespräche', tab2: 'Wann ich Zeit habe', none: 'Noch keine Vorgespräche gebucht.', cancel: 'Absagen', free: 'frei', from: 'von', to: 'bis', hint: 'Hake die Tage an, an denen du Zeit hast, und wähle von wann bis wann. Du kannst pro Tag mehrere Zeitfenster anlegen. Unter jedem Tag steht, welche Zeiten Kunden buchen können. Ein Vorgespräch dauert 15 Minuten. Alles wird sofort gespeichert.', slots: 'Zeiten', saved: 'Gespeichert', reset: 'Demo zurücksetzen', idea: 'Idee',
           wd: ['', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'] },
     en: { booked: 'Your short call is booked', with_: 'with', at: 'at', mail: 'In the real version you and the artist now get a confirmation by e-mail.', demo: 'Demo: the booking is only stored in this browser. The time is no longer available to others.', again: 'Another request', see: 'View in the artist area',
           loading: 'Loading available times …', gone: 'This time has just been taken. Please choose another.', mailReal: 'Your artist has received the booking and will contact you at the agreed time.', openLive: 'For artists',
@@ -139,7 +139,7 @@
           verify: 'We have sent you an e-mail. Click the link in it to confirm your address, then continue here.', verified: 'I have confirmed', resend: 'Send e-mail again', resetSent: 'We have sent you an e-mail to reset your password.',
           noArtist: 'This address is not registered as an artist. Please contact the person who looks after the website.', authFail: 'That did not work. Check your e-mail address and password.', netFail: 'No connection. Please try again later.', hello: 'Signed in as', busy: 'One moment …',
           open: 'For artists (demo)', title: 'Artist area', sub: 'Demo', back: 'Back to the website', who: 'Who are you?', login: 'In the real version each artist signs in with a password.',
-          tab1: 'My short calls', tab2: 'When I am free', none: 'No short calls booked yet.', cancel: 'Cancel', free: 'free', from: 'from', to: 'to', hint: 'Tick the days you are free and choose from when to when. This creates the times clients can book. A short call takes 15 minutes.', slots: 'Times', saved: 'Saved', reset: 'Reset demo', idea: 'Idea',
+          tab1: 'My short calls', tab2: 'When I am free', none: 'No short calls booked yet.', cancel: 'Cancel', free: 'free', from: 'from', to: 'to', hint: 'Tick the days you are free and choose from when to when. You can add several time windows per day. Below each day you see the times clients can book. A short call takes 15 minutes. Everything is saved straight away.', slots: 'Times', saved: 'Saved', reset: 'Reset demo', idea: 'Idea',
           wd: ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] }
   };
   function bkLang() { return document.documentElement.lang === 'en' ? 'en' : 'de'; }
@@ -178,11 +178,12 @@
         var opts = function (sel) { var o = ''; for (var m = 9 * 60; m <= 21 * 60; m += 30) o += '<option' + (hm(m) === sel ? ' selected' : '') + '>' + hm(m) + '</option>'; return o; };
         h += '<p class="bkhint">' + t.hint + '</p><div class="bkweek">';
         for (var wd = 1; wd <= 6; wd++) {
-          var sl = (st.avail[bkWho][wd] || []).slice().sort(), on = sl.length > 0, f = on ? sl[0] : '12:00', to = on ? hm(mins(sl[sl.length - 1]) + BK_STEP) : '13:00';
-          if (mins(to) % 30) to = hm(Math.ceil(mins(to) / 30) * 30);
-          h += '<div class="bkday' + (on ? ' on' : '') + '" data-wd="' + wd + '"><label class="bkchk"><input type="checkbox"' + (on ? ' checked' : '') + ' data-bk-on> <b>' + t.wd[wd] + '</b></label>' +
-            '<span class="bkrange"><label>' + t.from + ' <select data-bk-from' + (on ? '' : ' disabled') + '>' + opts(f) + '</select></label><label>' + t.to + ' <select data-bk-to' + (on ? '' : ' disabled') + '>' + opts(to) + '</select></label></span>' +
-            '<span class="bkslots small">' + (on ? sl.length + ' ' + t.slots + ': ' + sl.join(', ') : '') + '</span></div>';
+          var sl = (st.avail[bkWho][wd] || []).slice().sort(), on = sl.length > 0, rg = bkRanges(sl), en = bkLang() === 'en';
+          if (!rg.length) rg = [['12:00', '13:00']];
+          h += '<div class="bkday' + (on ? ' on' : '') + '" data-wd="' + wd + '"><label class="bkchk"><input type="checkbox"' + (on ? ' checked' : '') + ' data-bk-on> <b>' + t.wd[wd] + '</b></label><span class="bkranges">' +
+            rg.map(function (r, i) { return '<span class="bkrange"><label>' + t.from + ' <select data-bk-from' + (on ? '' : ' disabled') + '>' + opts(r[0]) + '</select></label><label>' + t.to + ' <select data-bk-to' + (on ? '' : ' disabled') + '>' + opts(r[1]) + '</select></label>' + (on && rg.length > 1 ? '<button type="button" class="linkbtn" data-bk-del="' + i + '">' + (en ? 'remove' : 'entfernen') + '</button>' : '') + '</span>'; }).join('') +
+            (on ? '<button type="button" class="linkbtn bkadd" data-bk-add>' + (en ? '+ another time window' : '+ weiteres Zeitfenster') + '</button>' : '') + '</span>' +
+            '<span class="bkslots small">' + (on ? (en ? 'Clients can book: ' : 'Kunden können buchen: ') + sl.join(', ') : '') + '</span></div>';
         }
         h += '</div><p class="bksaved small" data-bk-saved hidden>' + t.saved + '</p>';
       }
@@ -196,9 +197,18 @@
     bkDraw(); bkBox.scrollTop = 0;
     if (LIVE && !fbAuth) fbRestore();
   }
-  function bkSaveDay(row) {
-    var wd = row.dataset.wd, on = row.querySelector('[data-bk-on]').checked, f = mins(row.querySelector('[data-bk-from]').value), to = mins(row.querySelector('[data-bk-to]').value), list = [];
-    if (on) { if (to <= f) to = f + 60; for (var m = f; m + 15 <= to; m += BK_STEP) list.push(hm(m)); }
+  /* Slot-Liste eines Tages in Zeitfenster (von, bis) zurückrechnen: aufeinanderfolgende Slots gehören zusammen. */
+  function bkRanges(sl) {
+    var out = [], cur = null;
+    sl.slice().sort().forEach(function (s) { var m = mins(s); if (cur && m - cur[1] === BK_STEP) cur[1] = m; else { cur = [m, m]; out.push(cur); } });
+    return out.map(function (r) { return [hm(r[0]), hm(Math.ceil((r[1] + BK_STEP) / 30) * 30)]; });
+  }
+  function bkSaveDay(row, extra, drop) {
+    var wd = row.dataset.wd, on = row.querySelector('[data-bk-on]').checked, set = {}, list = [], rs = [];
+    $all('.bkrange', row).forEach(function (r, i) { if (String(i) === String(drop)) return; rs.push([mins(r.querySelector('[data-bk-from]').value), mins(r.querySelector('[data-bk-to]').value)]); });
+    if (extra && rs.length) { var end = Math.max.apply(null, rs.map(function (r) { return Math.max(r[1], r[0] + 30); })), f2 = Math.min(end + 60, 20 * 60); rs.push([f2, Math.min(f2 + 60, 21 * 60)]); }
+    if (on) rs.forEach(function (r) { var f = r[0], to = r[1]; if (to <= f) to = f + 60; for (var m = f; m + 15 <= to; m += BK_STEP) set[hm(m)] = 1; });
+    list = Object.keys(set).sort();
     var av = BK.get().avail[bkWho]; if (list.length) av[wd] = list; else delete av[wd]; BK.save(); bkDraw();
     if (LIVE) fbSaveAvail(bkWho).catch(function () { fbUi.msg = BKT[bkLang()].netFail; bkDraw(); });
     var sv = bkBox.querySelector('[data-bk-saved]'); if (sv) { sv.hidden = false; setTimeout(function () { if (sv) sv.hidden = true; }, 1600); }
@@ -212,6 +222,8 @@
       if (!bkBox) return;
       if (e.target.closest('[data-bk-close]')) { bkClose(); return; }
       if ((el = e.target.closest('[data-bk-who]'))) { bkWho = el.dataset.bkWho; bkDraw(); return; }
+      if ((el = e.target.closest('[data-bk-add]'))) { bkSaveDay(el.closest('.bkday'), true); return; }
+      if ((el = e.target.closest('[data-bk-del]'))) { bkSaveDay(el.closest('.bkday'), false, el.dataset.bkDel); return; }
       if ((el = e.target.closest('[data-bk-tab]'))) { bkTab = parseInt(el.dataset.bkTab, 10); bkDraw(); return; }
       if ((el = e.target.closest('[data-bk-cancel]'))) { if (LIVE) { fbCancel(el.dataset.bkCancel); return; } BK.cancel(el.dataset.bkCancel); bkDraw(); return; }
       if (LIVE && e.target.closest('[data-bk-signout]')) { fbSignOut(); return; }

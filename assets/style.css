@@ -563,11 +563,11 @@ a.logo svg{height:84px;width:auto;fill:#fff;stroke:var(--red);stroke-width:10;st
 .bklist li div{display:flex;flex-direction:column;gap:2px}.bklist b{font-size:18px}
 .bkempty,.bkhint{color:#333;margin:0 0 14px}
 .bkweek{display:flex;flex-direction:column}
-.bkday{display:grid;grid-template-columns:150px auto;gap:6px 16px;align-items:center;padding:12px 0;border-bottom:1px solid rgba(0,0,0,.18)}
+.bkday{display:grid;grid-template-columns:150px auto;gap:6px 16px;align-items:start;padding:12px 0;border-bottom:1px solid rgba(0,0,0,.18)}
 .bkday .bkslots{grid-column:1/-1;color:#555;min-height:0}
 .bkday:not(.on) .bkrange{opacity:.4}
 .bkchk{display:flex;align-items:center;gap:10px;cursor:pointer}.bkchk input{width:22px;height:22px;accent-color:#000}
-.bkrange{display:flex;gap:14px;flex-wrap:wrap}.bkrange select{font:inherit;padding:8px 10px;border:2px solid #000;border-radius:10px;background:#fff;color:#000}
+.bkranges{display:flex;flex-direction:column;gap:8px;align-items:flex-start}.bkadd{margin-top:2px}.bkrange{display:flex;gap:14px;flex-wrap:wrap;align-items:center}.bkrange select{font:inherit;padding:8px 10px;border:2px solid #000;border-radius:10px;background:#fff;color:#000}
 .bksaved{color:#1a7f37;font-weight:700;margin:10px 0 0}
 .bkreset{margin-top:34px;color:#555}
 @media (max-width:560px){.bkday{grid-template-columns:1fr}.bklist li{align-items:flex-start;flex-direction:column}}
