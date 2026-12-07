@@ -586,6 +586,7 @@ a.logo svg{height:84px;width:auto;fill:#fff;stroke:var(--red);stroke-width:10;st
 @media (max-width:700px){.shopgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 #shop{scroll-margin-top:90px}
 .step .prose p{margin:0 0 12px}
+.step>p:last-child:has(>a:only-child){margin-top:auto;padding:8px 0}
 
 /* Rosa, Creme und Rot: Die Hauptfarbe ist hell, darum dunkle Schrift auf den rosa Flaechen */
 .nav a,.menu-btn{color:#151515}.menu-btn{border-color:#151515}

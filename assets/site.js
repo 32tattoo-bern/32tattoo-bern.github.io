@@ -342,7 +342,7 @@
     var box = form.querySelector('[data-slots]'); if (!box) return;
     var talk = form.querySelector('[name=reden]').checked; box.hidden = !talk;
     var lang = langOf(form), tx = SLOT_TXT[lang], msg = box.querySelector('[data-slot-msg]'), dEl = box.querySelector('[data-days]'), tEl = box.querySelector('[data-times]'), hid = box.querySelector('[name=slot]');
-    dEl.innerHTML = ''; tEl.innerHTML = ''; hid.value = ''; msg.textContent = ''; box.dataset.has = '';
+    dEl.innerHTML = ''; tEl.innerHTML = ''; hid.value = ''; msg.textContent = ''; box.dataset.has = ''; var note = box.querySelector('[data-slot-note]'); if (note) note.hidden = true;
     if (!talk) return;
     var key = val(form, 'artist'), a = CFG.artists[key];
     /* Ein Artist gewählt: nur dessen Slots. «Egal, was passt»: alle freien Slots aller Artists. */
@@ -356,7 +356,7 @@
     }
     if (!bkLoaded) { msg.textContent = BKT[lang].loading; return; }
     if (!days.length) { msg.textContent = tx.none; return; }
-    box.dataset.has = '1'; dayIdx = dayIdx || 0;
+    box.dataset.has = '1'; dayIdx = dayIdx || 0; if (note) note.hidden = false;
     days.forEach(function (d, i) { var b = mkPill(d.label, i === dayIdx); b.addEventListener('click', function () { renderSlots(form, i); }); dEl.appendChild(b); });
     days[dayIdx].slots.forEach(function (s) {
       var b = mkPill(a ? s.t : s.t + ' · ' + s.who, false);
