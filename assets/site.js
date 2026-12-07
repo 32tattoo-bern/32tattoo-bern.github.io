@@ -418,6 +418,8 @@
     function lab(name) { var h = form.querySelector('[name="' + name + '"]'); return (h && h.dataset.label) || (h && h.value) || '-'; }
     if (form.dataset.form === 'termin') {
       if (!requireFields(form, (form.querySelector('[name=reden]') || {}).checked ? ['name', 'kontakt'] : ['idee', 'name', 'kontakt'])) return;
+      if (val(form, 'kontakt').replace(/\D/g, '').length < 9) { form.querySelector('.err').textContent = en ? 'Please enter a phone number we can reach you on.' : 'Bitte gib eine Telefonnummer an, unter der wir dich erreichen.'; form.querySelector('[name=kontakt]').focus(); return; }
+      var kon = val(form, 'kontakt') + (val(form, 'mail') ? ' · ' + val(form, 'mail') : '');
       var key = val(form, 'artist'), talk = !!(form.querySelector('[name=reden]') || {}).checked, slot = val(form, 'slot');
       if (talk && form.querySelector('[data-slots]').dataset.has && !slot) { form.querySelector('.err').textContent = SLOT_TXT[en ? 'en' : 'de'].need; return; }
       var body = [
@@ -426,12 +428,12 @@
         'Artist: ' + (key ? artistName(key, t) : t.any),
         (en ? 'Short call first: ' : 'Vorgespräch: ') + (talk ? (slot ? (en ? 'yes, preferred slot ' : 'ja, Wunsch-Slot ') + slot : (en ? 'yes' : 'ja')) : (en ? 'no' : 'nein')), '',
         'Name: ' + val(form, 'name'),
-        (en ? 'Contact: ' : 'Kontakt: ') + val(form, 'kontakt')
+        (en ? 'Contact: ' : 'Kontakt: ') + kon
       ].join('\n');
       var subj = (talk ? (en ? 'Short call request' : 'Anfrage Vorgespräch') : (en ? 'Appointment request' : 'Terminanfrage')) + ' – ' + val(form, 'name'), to = artistMail(key), ar = CFG.artists[key];
       $all('[data-cal]', form.parentNode).forEach(function (cal) { cal.hidden = !(talk && ar && ar.booking); if (!cal.hidden) cal.setAttribute('href', ar.booking); });
       if (BOOK && talk && slot) {
-        var sh = form.querySelector('[name=slot]'), bk = { a: sh.dataset.k, d: sh.dataset.iso, t: sh.dataset.t, day: sh.dataset.day, name: val(form, 'name'), contact: val(form, 'kontakt'), idee: val(form, 'idee') };
+        var sh = form.querySelector('[name=slot]'), bk = { a: sh.dataset.k, d: sh.dataset.iso, t: sh.dataset.t, day: sh.dataset.day, name: val(form, 'name'), contact: kon, idee: val(form, 'idee') };
         if (DEMO) { bkBooked(form, BK.add(bk)); return; }
         var sb = form.querySelector('button[type=submit]'), se = form.querySelector('.err'); sb.disabled = true; sb.textContent = t.sending;
         fbBook(bk).then(function () { BK.get().taken[bk.a + '_' + bk.d + '_' + bk.t] = 1; bkBooked(form, bk); fbNotify(bk); })
@@ -444,7 +446,7 @@
       if (!EP) { showResult(form, to, subj, body); return; }
       var btn = form.querySelector('button[type=submit]'), errEl = form.querySelector('.err'), fi = form.querySelector('[name=referenz]');
       var hasFiles = !!(fi && fi.files && fi.files.length);
-      var fields = { _subject: subj, _template: 'table', _captcha: 'false', Name: val(form, 'name'), Kontakt: val(form, 'kontakt'), Artist: key ? artistName(key, t) : t.any, Art: talk ? 'Vorgespräch' : 'Termin', Slot: slot || '-', Idee: val(form, 'idee') || '-' };
+      var fields = { _subject: subj, _template: 'table', _captcha: 'false', Name: val(form, 'name'), Kontakt: kon, Artist: key ? artistName(key, t) : t.any, Art: talk ? 'Vorgespräch' : 'Termin', Slot: slot || '-', Idee: val(form, 'idee') || '-' };
       function done() { form.hidden = true; var sp = form.parentNode.querySelector('.sent'); sp.hidden = false; sp.setAttribute('tabindex', '-1'); sp.focus(); }
       function failed() { errEl.textContent = t.fail; showResult(form, to, subj, body); }
       function reset() { btn.disabled = false; btn.textContent = t.send; }

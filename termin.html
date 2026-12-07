@@ -18,7 +18,8 @@
 <input type="hidden" name="slot" value=""><p class="hint">Dein Artist bestätigt den Slot per E-Mail oder Nachricht.</p></div>
 <div><label for="de-idee">Deine Idee</label><textarea id="de-idee" name="idee" rows="3" placeholder="Motiv, Körperstelle und ungefähre Grösse (beim Vorgespräch freiwillig)"></textarea></div>
 <div class="two"><div><label for="de-name">Vorname</label><input type="text" id="de-name" name="name" autocomplete="given-name"></div>
-<div><label for="de-fkontakt">E-Mail oder Handynummer</label><input type="text" id="de-fkontakt" name="kontakt"></div></div>
+<div><label for="de-fkontakt">Handynummer</label><input type="tel" id="de-fkontakt" name="kontakt" autocomplete="tel" inputmode="tel"></div></div>
+<div><label for="de-fmail">E-Mail (freiwillig)</label><input type="email" id="de-fmail" name="mail" autocomplete="email"></div>
 <div data-upload hidden><label for="de-ref">Referenzbild oder Foto der Stelle (freiwillig)</label><input type="file" id="de-ref" name="referenz" accept="image/*" multiple></div><input type="checkbox" name="reden" hidden>
 <div class="stack"><p class="err" role="alert"></p><div class="row"><button type="submit" class="btn">Anfrage vorbereiten</button></div>
 <p class="hint">Unverbindlich. Für den Entwurf wird in der Regel eine Anzahlung fällig, die du direkt mit deinem Artist vereinbarst. Bezahlt wird bar.</p></div>
