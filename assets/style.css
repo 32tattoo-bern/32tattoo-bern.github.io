@@ -608,15 +608,14 @@ a.logo svg{height:84px;width:auto;fill:#fff;stroke:var(--red);stroke-width:10;st
 .sv-tag{position:absolute;left:0;bottom:0;background:#fff;color:#000!important;font-weight:700;font-size:14px;line-height:1;padding:8px 10px}
 .sv-tile:hover img,.sv-heroimg:hover img{opacity:.88}
 .sv-tile:focus-visible,.sv-heroimg:focus-visible,.sv-chip:focus-visible{outline:3px solid var(--link);outline-offset:2px}
-/* A: Bilderwand */
+/* A: Bilderwand, auf allen Stil-Seiten gleich: 4 Bilder in einer Reihe, darunter das Band mit dem Knopf */
 .sv-wall{padding:0;background:#000}
-.sv-wallgrid{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:4px;padding:4px 0}
-.sv-wall .sv-big{grid-column:span 2;grid-row:span 2}
-.sv-wall .sv-big img{height:100%}
-.sv-wall.sv-few .sv-wallgrid{max-width:880px;margin:0 auto}
-.sv-wall.sv-few{background:var(--red)}.sv-wall.sv-few .sv-wallgrid{padding:0 0 56px}
-.sv-ctatile{grid-column:span var(--s);background:var(--soft);color:#000;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:14px;padding:24px;min-height:180px}
-.sv-ctatile strong{font-size:clamp(26px,2.6vw,38px);line-height:1.1}
+.sv-wallgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px 0}
+.sv-wall .sv-tile img{aspect-ratio:4/5}
+.sv-wall .sv-tag{font-size:15px;padding:9px 12px}
+.sv-band{background:var(--soft);color:#000}
+.sv-band .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding-top:22px;padding-bottom:22px}
+.sv-band strong{font-size:clamp(24px,2.4vw,32px);line-height:1.1}
 .sv-below{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:56px;padding-top:64px}
 .sv-below .prose{max-width:62ch;font-size:19px}
 .sv-chips{display:grid;gap:10px}
@@ -654,8 +653,6 @@ a.logo svg{height:84px;width:auto;fill:#fff;stroke:var(--red);stroke-width:10;st
 .sv-soft .h{padding-top:56px}
 @media (max-width:860px){
   .sv-wallgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .sv-ctatile{grid-column:span 1;min-height:0;padding:16px}
-  .sv-ctatile.sv-m2{grid-column:span 2;min-height:150px}
   .sv-below{grid-template-columns:1fr;gap:36px;padding-top:44px}
   .sv-arow{grid-template-columns:1fr;gap:20px;padding:28px 0}
   .sv-pics,.sv-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
