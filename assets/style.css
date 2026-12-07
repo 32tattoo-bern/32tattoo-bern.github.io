@@ -479,6 +479,7 @@ details.stepmore .prices h2{font-size:18px}
 /* Easter Egg Selber stechen */
 .inksvg{position:absolute;top:0;left:0;width:100%;z-index:65;touch-action:none;cursor:none}
 .inksvg path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.inkcv{position:absolute;top:0;left:0;z-index:64;pointer-events:none}
 .inkbar{position:fixed;left:12px;right:12px;margin:0 auto;width:fit-content;bottom:92px;z-index:75;display:flex;align-items:center;gap:10px;background:#000;color:#fff;padding:10px 14px;border-radius:999px;font-weight:700;font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
 .inkbar button{font:inherit;cursor:pointer;border:2px solid #fff;background:transparent;color:#fff;border-radius:999px;padding:6px 14px;white-space:nowrap}
 .inkbar .inkdone{background:var(--gold);border-color:var(--gold);color:#000}
