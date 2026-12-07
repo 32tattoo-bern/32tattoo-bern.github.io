@@ -191,11 +191,14 @@
     h += (LIVE ? '' : '<p class="bkreset"><button type="button" class="linkbtn" data-bk-reset>' + t.reset + '</button></p>') + '</div>';
     bkBox.innerHTML = h;
   }
+  /* Buchungen frisch vom Server holen, damit neue Anfragen ohne Neuladen der Seite erscheinen. */
+  function bkFresh() { if (LIVE && fbAuth && bkWho) fbLoadMine().then(function () { if (bkBox) bkDraw(); }, function () {}); }
   function bkOpen(who) {
     if (!BOOK) return; if (who && !LIVE) { bkWho = who; bkTab = 1; }
     if (!bkBox) { bkBox = document.createElement('div'); bkBox.className = 'bk'; bkBox.setAttribute('role', 'dialog'); bkBox.setAttribute('aria-label', BKT[bkLang()].title); document.body.appendChild(bkBox); document.documentElement.classList.add('bkon'); }
     bkDraw(); bkBox.scrollTop = 0;
     if (LIVE && !fbAuth) fbRestore();
+    else if (LIVE) bkFresh();
   }
   /* Slot-Liste eines Tages in Zeitfenster (von, bis) zurückrechnen: aufeinanderfolgende Slots gehören zusammen. */
   function bkRanges(sl) {
@@ -224,7 +227,7 @@
       if ((el = e.target.closest('[data-bk-who]'))) { bkWho = el.dataset.bkWho; bkDraw(); return; }
       if ((el = e.target.closest('[data-bk-add]'))) { bkSaveDay(el.closest('.bkday'), true); return; }
       if ((el = e.target.closest('[data-bk-del]'))) { bkSaveDay(el.closest('.bkday'), false, el.dataset.bkDel); return; }
-      if ((el = e.target.closest('[data-bk-tab]'))) { bkTab = parseInt(el.dataset.bkTab, 10); bkDraw(); return; }
+      if ((el = e.target.closest('[data-bk-tab]'))) { bkTab = parseInt(el.dataset.bkTab, 10); bkDraw(); if (bkTab === 1) bkFresh(); return; }
       if ((el = e.target.closest('[data-bk-cancel]'))) { if (LIVE) { fbCancel(el.dataset.bkCancel); return; } BK.cancel(el.dataset.bkCancel); bkDraw(); return; }
       if (LIVE && e.target.closest('[data-bk-signout]')) { fbSignOut(); return; }
       if (LIVE && e.target.closest('[data-bk-verified]')) { fbCheckVerified(); return; }
