@@ -173,9 +173,9 @@
     if (tel.replace(/\D/g, '').length < 9) tel = '';
     var msg = en ? 'Hi ' + b.name + ', this is ' + who + ' from 32 Tattoo. Sorry, I have to cancel our call on ' + b.day + ' at ' + b.t + '. Please book a new time on our website or call the shop: 031 311 00 67. See you soon!'
                  : 'Hoi ' + b.name + ', hier ist ' + who + ' vom 32 Tattoo. Leider muss ich unser Vorgespräch vom ' + b.day + ' um ' + b.t + ' absagen. Buch dir bitte auf unserer Website eine neue Zeit oder ruf im Shop an: 031 311 00 67. Sorry und bis bald!';
-    var q = encodeURIComponent(msg), h = '<div class="bkask"><p><b>' + (en ? 'Tell the client first' : 'Sag zuerst dem Kunden Bescheid') + '</b><br><span class="small">' + (en ? 'The client is not informed automatically. The message is already written, you only have to send it.' : 'Der Kunde wird nicht automatisch informiert. Die Nachricht ist schon geschrieben, du musst sie nur noch senden.') + '</span></p><p class="row">';
+    var q = encodeURIComponent(msg), auto = !!mail && !bkNoMail[b.id], h = '<div class="bkask"><p><b>' + (auto ? (en ? 'Cancel this appointment?' : 'Diesen Termin absagen?') : (en ? 'Tell the client first' : 'Sag zuerst dem Kunden Bescheid')) + '</b><br><span class="small">' + (auto ? (en ? 'The client automatically gets an e-mail when you cancel. If it is urgent, also send a message:' : 'Der Kunde bekommt beim Absagen automatisch ein E-Mail. Wenn es eilt, schreib ihm zusätzlich:') : (en ? 'The client is not informed automatically. The message is already written, you only have to send it.' : 'Der Kunde wird nicht automatisch informiert. Die Nachricht ist schon geschrieben, du musst sie nur noch senden.')) + '</span></p><p class="row">';
     if (tel) h += '<a class="btn2" href="sms:' + tel + '?&body=' + q + '">SMS</a><a class="btn2" href="https://wa.me/' + tel.replace(/\D/g, '') + '?text=' + q + '" target="_blank" rel="noopener">WhatsApp</a><a class="btn2" href="tel:' + tel + '">' + (en ? 'Call' : 'Anrufen') + '</a>';
-    if (mail) h += '<a class="btn2" href="mailto:' + esc(mail) + '?subject=' + encodeURIComponent(en ? 'Your call with 32 Tattoo' : 'Dein Vorgespräch bei 32 Tattoo') + '&body=' + q + '">E-Mail</a>';
+    if (mail && !auto) h += '<a class="btn2" href="mailto:' + esc(mail) + '?subject=' + encodeURIComponent(en ? 'Your call with 32 Tattoo' : 'Dein Vorgespräch bei 32 Tattoo') + '&body=' + q + '">E-Mail</a>';
     return h + '</p><p class="row"><button type="button" class="btn" data-bk-cancel-yes="' + b.id + '">' + (en ? 'Cancel the appointment now' : 'Termin jetzt absagen') + '</button><button type="button" class="linkbtn" data-bk-cancel-no>' + (en ? 'Keep it' : 'Doch nicht') + '</button></p></div>';
   }
   function bkClose() { if (bkBox) bkBox.remove(); bkBox = null; document.documentElement.classList.remove('bkon'); $all('form[data-form="termin"]').forEach(function (f) { if (!f.hidden) renderSlots(f); }); }
@@ -258,7 +258,7 @@
       if ((el = e.target.closest('[data-bk-zoom]'))) { el.classList.toggle('big'); return; }
       if ((el = e.target.closest('[data-bk-cancel]'))) { bkAsk = el.dataset.bkCancel; bkDraw(); return; }
       if (e.target.closest('[data-bk-cancel-no]')) { bkAsk = ''; bkDraw(); return; }
-      if ((el = e.target.closest('[data-bk-cancel-yes]'))) { var cid = el.dataset.bkCancelYes; bkAsk = ''; if (LIVE) { fbCancel(cid); return; } BK.cancel(cid); bkDraw(); return; }
+      if ((el = e.target.closest('[data-bk-cancel-yes]'))) { var cid = el.dataset.bkCancelYes; bkAsk = ''; if (LIVE) { fbCancelMail(cid); return; } BK.cancel(cid); bkDraw(); return; }
       if (LIVE && e.target.closest('[data-bk-signout]')) { fbSignOut(); return; }
       if (LIVE && e.target.closest('[data-bk-verified]')) { fbCheckVerified(); return; }
       if (LIVE && e.target.closest('[data-bk-resend]')) { fbSendVerify(); return; }
@@ -391,11 +391,24 @@
     var jobs = []; for (var i = 0; i < b.pics; i++) jobs.push(fbReq(FS_URL + '/pics/' + encodeURIComponent(id + '_' + i), {}, true).then(function (d) { var v = ((d.fields || {}).img || {}).stringValue; return v ? 'data:image/jpeg;base64,' + v : null; }, function () { return null; }));
     fbBusy(true, ''); Promise.all(jobs).then(function (list) { BKPICS[id] = list.filter(Boolean); fbBusy(false, BKPICS[id].length ? '' : BKT[bkLang()].netFail); });
   }
-  function fbCancel(id) {
+  /* Absage per E-Mail an den Kunden: Das Google-Skript liest die Buchung mit der Anmeldung des Artists und schreibt dem Kunden. */
+  var bkNoMail = {};
+  function fbCancelMail(id) {
+    var b = BK.get().book.filter(function (x) { return x.id === id; })[0], en = bkLang() === 'en';
+    var hasMail = b && /[^\s·]+@[^\s·]+/.test(b.contact || '');
+    if (!hasMail || bkNoMail[id] || CFG.formService !== 'gas' || !CFG.mailEndpoint) { fbCancel(id, ''); return; }
+    fbBusy(true, '');
+    var fresh = (Date.now() - fbAuth.at > 45 * 60000) ? fbRefresh() : Promise.resolve();
+    fresh.then(function () { return fetch(CFG.mailEndpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ kind: 'absage', id: id, token: fbAuth.idToken }) }); })
+      .then(function (r) { if (!r.ok) throw new Error('status'); return r.json(); }).then(function (j) { if (!j || !j.ok) throw new Error('mail'); })
+      .then(function () { fbCancel(id, en ? 'The client has been informed by e-mail.' : 'Der Kunde wurde per E-Mail informiert.'); },
+            function () { bkNoMail[id] = 1; bkAsk = id; fbBusy(false, en ? 'The e-mail to the client could not be sent. Please tell them by text or phone, then click «Cancel the appointment now» again.' : 'Das E-Mail an den Kunden ging nicht raus. Sag ihm bitte per SMS oder Anruf Bescheid und klick dann nochmals auf «Termin jetzt absagen».'); });
+  }
+  function fbCancel(id, okMsg) {
     fbBusy(true, '');
     var bc = BK.get().book.filter(function (x) { return x.id === id; })[0], dels = []; for (var pi = 0; bc && pi < (bc.pics || 0); pi++) dels.push({ delete: fsDocName('pics', id + '_' + pi) });
     fbReq(FS_URL + ':commit', { method: 'POST', body: JSON.stringify({ writes: [{ delete: fsDocName('bookings', id) }, { delete: fsDocName('taken', id) }].concat(dels) }) }, true)
-      .then(function () { BK.cancel(id); delete BK.get().taken[id]; fbBusy(false, ''); }, function () { fbBusy(false, BKT[bkLang()].netFail); });
+      .then(function () { BK.cancel(id); delete BK.get().taken[id]; fbBusy(false, okMsg || ''); }, function () { fbBusy(false, BKT[bkLang()].netFail); });
   }
   if (LIVE) fbLoad().then(function () { $all('form[data-form="termin"]').forEach(function (f) { if (!f.hidden) renderSlots(f); }); });
 
@@ -492,7 +505,8 @@
     var en = langOf(form) === 'en', t = TXT[en ? 'en' : 'de'];
     function lab(name) { var h = form.querySelector('[name="' + name + '"]'); return (h && h.dataset.label) || (h && h.value) || '-'; }
     if (form.dataset.form === 'termin') {
-      if (!requireFields(form, (form.querySelector('[name=reden]') || {}).checked ? ['name', 'kontakt'] : ['idee', 'name', 'kontakt'])) return;
+      if (!requireFields(form, (form.querySelector('[name=reden]') || {}).checked ? ['name', 'kontakt', 'mail'] : ['idee', 'name', 'kontakt', 'mail'])) return;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val(form, 'mail'))) { form.querySelector('.err').textContent = en ? 'Please enter a valid e-mail address.' : 'Bitte gib eine gültige E-Mail-Adresse an.'; form.querySelector('[name=mail]').focus(); return; }
       if (val(form, 'kontakt').replace(/\D/g, '').length < 9) { form.querySelector('.err').textContent = en ? 'Please enter a phone number we can reach you on.' : 'Bitte gib eine Telefonnummer an, unter der wir dich erreichen.'; form.querySelector('[name=kontakt]').focus(); return; }
       var kon = val(form, 'kontakt') + (val(form, 'mail') ? ' · ' + val(form, 'mail') : '');
       var key = val(form, 'artist'), talk = !!(form.querySelector('[name=reden]') || {}).checked, slot = val(form, 'slot');
