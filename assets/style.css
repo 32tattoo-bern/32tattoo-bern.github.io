@@ -670,21 +670,17 @@ a.logo svg{height:84px;width:auto;fill:#fff;stroke:var(--red);stroke-width:10;st
 
 .prose .h4{font-size:19px;line-height:1.3;margin:28px 0 8px}
 
-/* Farbregel: Rosa ist der Rahmen (Kopfzeile, Titelband, Fusszeile) und pro Seite hoechstens ein Blickfang, nie direkt ueber der Fusszeile. Abschnitte sind sonst weiss. Creme steht fuer Kaesten, die etwas hervorheben. Knoepfe sind schwarz. */
-.talk{background:none;padding-top:72px}
-.talk .wrap,.pinwall .wrap{background:var(--soft);border-radius:16px;max-width:min(1200px,calc(100% - 64px))}
-.talk .wrap{padding:8px 40px 44px}
-.talk .h{padding-top:36px}
+/* Farbregel: Rosa und Weiss wechseln sich ab. Rosa sind Kopfzeile, Titelband, Fusszeile und pro Seite hoechstens ein Abschnitt als Blickfang. Nie stehen zwei farbige Abschnitte direkt nacheinander. Creme steht nur fuer Kaesten. Knoepfe sind schwarz. */
+.talk{background:var(--red)}
+.pinwall .wrap{background:var(--soft);border-radius:16px;max-width:min(1200px,calc(100% - 64px))}
 .pinwall{background:none;padding:0 0 104px}
 .pinwall .wrap{padding-top:64px;padding-bottom:72px}
 .uend{border-top:2px solid #000}
 dialog.lb .ask{background:#000;border-color:#000;color:#fff}
 @media (max-width:860px){
-  .talk .wrap,.pinwall .wrap{max-width:calc(100% - 40px)}
-  .talk .wrap{padding:4px 20px 32px}
+  .pinwall .wrap{max-width:calc(100% - 40px)}
   .pinwall{padding:0 0 64px}
   .pinwall .wrap{padding:40px 16px 48px}
-  .talk{padding-top:44px}
 }
 
 /* Rosa, Creme und Rot: Die Hauptfarbe ist hell, darum dunkle Schrift auf den rosa Flaechen */
