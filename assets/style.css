@@ -338,11 +338,11 @@ dialog.lb .ask{background:var(--red);border-color:var(--red)}
 .step .num{font-size:56px;font-weight:700;line-height:1;color:var(--gold2)}
 .step p{margin:0}
 .step .btn{margin-top:6px}
-details.mini{border:0;margin-top:auto;padding:0}
-details.mini:last-of-type{border:0}
-details.mini summary{font-size:16px;padding:8px 0;color:var(--link);text-decoration:underline;min-height:44px}
-details.mini .prose{font-size:15px}
-details.mini .prices h2{font-size:18px}
+details.stepmore{border:0;margin-top:auto;padding:0}
+details.stepmore:last-of-type{border:0}
+details.stepmore summary{font-size:16px;padding:8px 0;color:var(--link);text-decoration:underline;min-height:44px}
+details.stepmore .prose{font-size:15px}
+details.stepmore .prices h2{font-size:18px}
 @media (max-width:980px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:620px){.steps{grid-template-columns:minmax(0,1fr)}}
 .rowlink{display:flex;justify-content:space-between;align-items:center;gap:16px;border-top:1px solid #000;padding:20px 0;min-height:44px;font-size:20px;font-weight:700;color:#000;text-decoration:none}
@@ -585,6 +585,7 @@ a.logo svg{height:84px;width:auto;fill:#fff;stroke:var(--red);stroke-width:10;st
 .shopgrid img{width:100%;height:100%;object-fit:cover;display:block}
 @media (max-width:700px){.shopgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 #shop{scroll-margin-top:90px}
+.step .prose p{margin:0 0 12px}
 
 /* Rosa, Creme und Rot: Die Hauptfarbe ist hell, darum dunkle Schrift auf den rosa Flaechen */
 .nav a,.menu-btn{color:#151515}.menu-btn{border-color:#151515}
