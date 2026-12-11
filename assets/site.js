@@ -876,7 +876,7 @@
     var en = document.documentElement.lang === 'en', scope = PREVIEW ? ($all('.view').filter(function (v) { return !v.hidden && v.offsetParent !== null; })[0] || document) : document;
     var src = scope.querySelector('.dias') || document.querySelector('.dias'); if (!src) return;
     diaList = [{ t: en ? 'Slide night' : 'Dia-Abend', s: en ? '32 Tattoo since 1997' : '32 Tattoo seit 1997', cap: en ? 'Lights off. Next with arrow keys or a tap.' : 'Licht aus. Weiter mit Pfeiltaste oder Tipp.' }];
-    [].forEach.call(src.querySelectorAll('img'), function (im, k) { diaList.push({ img: im, cap: im.dataset.y + ' · ' + im.dataset.c, flip: k === 3 }); });
+    [].forEach.call(src.querySelectorAll('img'), function (im, k) { diaList.push({ img: im, cap: (im.dataset.y ? im.dataset.y + ' · ' : '') + im.dataset.c, flip: k === 3 }); });
     diaList.push({ t: en ? 'The end' : 'Ende', s: en ? 'Who turns the lights back on?' : 'Wer macht das Licht wieder an?', cap: '' });
     diaI = 0; diaOn = true; diaBusy = false;
     diaBox = document.createElement('div'); diaBox.className = 'dia'; diaBox.setAttribute('role', 'dialog'); diaBox.setAttribute('aria-label', en ? 'Slide night' : 'Dia-Abend');
