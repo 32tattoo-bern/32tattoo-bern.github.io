@@ -29,7 +29,7 @@ Vor dem Aufschalten noch zu erledigen
    Die Empfänger-Adressen stehen im Skript selbst, nicht in der Website.
 4. impressum.html und en/impressum.html: Datenschutzerklärung juristisch gegenlesen lassen. Bei einem Wechsel des Hostings den Abschnitt «Besuch der Website» anpassen.
 5. Infos, «Was kostet ein Tattoo?»: Richtpreise vom Shop bestätigen lassen.
-6. Schriftzug «32 Tattoo»: aus einem Bildschirmfoto der Originaldatei (32tattoo.psd) nachgezeichnet. Mit der Datei selber liesse er sich noch genauer übernehmen.
+6. Schriftzug «32 Tattoo»: aus der Originaldatei 32tattoo.psd übernommen (erste Zeile, Schrift Tannenberg Fett).
 7. Bilder: Die neuesten Tattoo-Bilder stammen von den Instagram-Profilen der Artists. Einverständnis der Artists einholen.
    Keenan: Porträt und mehr Tattoo-Bilder fehlen noch.
 8. Englische Texte gegenlesen (übersetzt von Claude).
