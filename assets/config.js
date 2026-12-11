@@ -6,10 +6,11 @@
 window.SITE_CONFIG = {
   studioEmail: 'christina.k.schmid@gmail.com',
   // Anfragen und Buchungen werden über ein eigenes Google-Skript verschickt («32 Tattoo Mail-Versand», script.google.com).
+  // Das Skript läuft im Google-Konto 32tattoo.booking@gmail.com, das ist auch der Absender der Mails.
   // An welche Adressen die Mails gehen, steht im Skript selbst (STUDIO und ARTISTS), nicht hier.
   // Abschalten: mailEndpoint auf '' setzen, dann wird die Anfrage wieder als E-Mail vorbereitet.
   formService: 'gas',
-  mailEndpoint: 'https://script.google.com/macros/s/AKfycbyW7f17U8IIs5Z9egMXzbSE7sLthn_gSov8hKgT6MokO_xNXduorg0Ji4JVCBec9h5K/exec',
+  mailEndpoint: 'https://script.google.com/macros/s/AKfycbxv6i0VDIp4ykLj7V4uj9mr83-OtPGxMhKDERwXMf2jZ4kQQYKXixsauwruC1_0KA-YVw/exec',
   formEndpoint: '',
   // wait: Text für «Nächster freier Termin» pro Artist, z. B. 'in etwa 3 Wochen'. Leer = Platzhalter.
   // booking: Eigenes Buchungssystem für Vorgespräche. Die Buchungen liegen in Firebase (Projekt «32tattoo», Standort Zürich).
