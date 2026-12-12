@@ -687,6 +687,8 @@ dialog.lb .ask{background:#000;border-color:#000;color:#fff}
   .pinwall{padding:0 0 64px}
   .pinwall .wrap{padding:40px 16px 48px}
 }
+/* Portraet, bei dem der obere Bildrand wichtig ist (Flagge bei Keenan): oben ausrichten statt mittig beschneiden */
+.aside .pic img.ptop,.pin img.ptop{object-position:50% 0}
 
 /* Rosa, Creme und Rot: Die Hauptfarbe ist hell, darum dunkle Schrift auf den rosa Flaechen */
 .nav a,.menu-btn{color:#151515}.menu-btn{border-color:#151515}
