@@ -191,8 +191,10 @@
       }
       h += '<p class="bknote">' + t.hello + ' <b>' + esc(fbAuth.email) + '</b> · <button type="button" class="linkbtn" data-bk-signout>' + t.signout + '</button></p>';
       if (!fbAuth.verified) { h += '<p class="bkhint">' + t.verify + '</p><p class="row"><button type="button" class="btn" data-bk-verified>' + t.verified + '</button><button type="button" class="btn2" data-bk-resend>' + t.resend + '</button></p></div>'; bkBox.innerHTML = h; return; }
-      if (!bkWho) { h += (fbUi.busy ? '' : '<p class="bkhint">' + t.noArtist + '</p>') + '</div>'; bkBox.innerHTML = h; return; }
-      h += '<p class="bklabel">' + esc(CFG.artists[bkWho].name) + '</p>';
+      if (!bkWho && !fbAuth.admin) { h += (fbUi.busy ? '' : '<p class="bkhint">' + t.noArtist + '</p>') + '</div>'; bkBox.innerHTML = h; return; }
+      /* Admin-Zugang (Eintrag key «admin» in der Datenbank): darf jeden Artist ansehen und für ihn Zeiten ändern oder absagen. */
+      if (fbAuth.admin) h += '<p class="bklabel">' + (bkLang() === 'en' ? 'Admin view. Whose area do you want to see?' : 'Admin-Ansicht. Wessen Bereich möchtest du sehen?') + '</p><div class="pills">' + Object.keys(CFG.artists).map(function (k) { return '<button type="button" class="pill" data-bk-who="' + k + '" aria-pressed="' + (k === bkWho) + '">' + esc(CFG.artists[k].name) + '</button>'; }).join('') + '</div>';
+      else h += '<p class="bklabel">' + esc(CFG.artists[bkWho].name) + '</p>';
     }
     if (!LIVE) h += '<p class="bklabel">' + t.who + '</p><div class="pills">' + Object.keys(CFG.artists).map(function (k) { return '<button type="button" class="pill" data-bk-who="' + k + '" aria-pressed="' + (k === bkWho) + '">' + esc(CFG.artists[k].name) + '</button>'; }).join('') + '</div><p class="small bknote">' + t.login + '</p>';
     if (bkWho) {
@@ -252,7 +254,7 @@
       if ((el = e.target.closest('[data-bk-again]'))) { var w = el.closest('.booked'), fm = w.parentNode.querySelector('form'); w.hidden = true; fm.hidden = false; renderSlots(fm); return; }
       if (!bkBox) return;
       if (e.target.closest('[data-bk-close]')) { bkClose(); return; }
-      if ((el = e.target.closest('[data-bk-who]'))) { bkWho = el.dataset.bkWho; bkDraw(); return; }
+      if ((el = e.target.closest('[data-bk-who]'))) { if (LIVE && !(fbAuth && fbAuth.admin)) return; bkWho = el.dataset.bkWho; if (LIVE) { bkTab = 1; bkAsk = ''; BK.get().book = []; } bkDraw(); if (LIVE) bkFresh(); return; }
       if ((el = e.target.closest('[data-bk-add]'))) { bkSaveDay(el.closest('.bkday'), true); return; }
       if ((el = e.target.closest('[data-bk-del]'))) { bkSaveDay(el.closest('.bkday'), false, el.dataset.bkDel); return; }
       if ((el = e.target.closest('[data-bk-tab]'))) { bkTab = parseInt(el.dataset.bkTab, 10); bkDraw(); if (bkTab === 1) bkFresh(); return; }
@@ -352,9 +354,9 @@
   function fbAfterAuth() {
     /* Stand der Bestätigung holen, dann nachsehen, zu welchem Artist die Adresse gehört, dann dessen Buchungen laden. */
     return fbReq(ID_URL + 'lookup', { method: 'POST', body: JSON.stringify({ idToken: fbAuth.idToken }) }).then(function (j) {
-      var u = (j.users || [])[0] || {}; fbAuth.email = (u.email || fbAuth.email || '').toLowerCase(); fbAuth.verified = !!u.emailVerified; bkWho = '';
+      var u = (j.users || [])[0] || {}; fbAuth.email = (u.email || fbAuth.email || '').toLowerCase(); fbAuth.verified = !!u.emailVerified; fbAuth.admin = false; bkWho = '';
       if (!fbAuth.verified) return;
-      return fbRefresh().then(function () { return fbReq(FS_URL + '/artists/' + encodeURIComponent(fbAuth.email), {}, true); }).then(function (d) { var k = ((d.fields || {}).key || {}).stringValue; if (k && CFG.artists[k]) { bkWho = k; bkTab = 1; return fbLoadMine(); } }, function () { bkWho = ''; });
+      return fbRefresh().then(function () { return fbReq(FS_URL + '/artists/' + encodeURIComponent(fbAuth.email), {}, true); }).then(function (d) { var k = ((d.fields || {}).key || {}).stringValue; if (k === 'admin') { fbAuth.admin = true; bkWho = ''; bkTab = 1; BK.get().book = []; return; } if (k && CFG.artists[k]) { bkWho = k; bkTab = 1; return fbLoadMine(); } }, function () { bkWho = ''; });
     });
   }
   function fbLoadMine() {
