@@ -688,9 +688,9 @@ dialog.lb .ask{background:#000;border-color:#000;color:#fff}
   .pinwall .wrap{padding:40px 16px 48px}
 }
 /* Portraet, bei dem oben die Flagge und unten Schuhe/Boden sichtbar bleiben sollen (Keenan, Bild im Format 3:4) */
-.aside .pic img.ptop{object-position:50% 25%}
+.aside .pic img.ptop{aspect-ratio:3/4;object-position:50% 0}
 .pin img.ptop{object-position:50% 0}
-@media (max-width:860px){.aside .pic img.ptop{object-position:50% 0}}
+@media (max-width:860px){.aside .pic img.ptop{aspect-ratio:1/1;object-position:50% 0}}
 
 /* Rosa, Creme und Rot: Die Hauptfarbe ist hell, darum dunkle Schrift auf den rosa Flaechen */
 .nav a,.menu-btn{color:#151515}.menu-btn{border-color:#151515}
