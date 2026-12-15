@@ -1,3 +1,3 @@
-# 32 Tattoo – Vorschau der neuen Website
+# 32 Tattoo
 
-Entwurf. Die Seite ist mit einem Zugangswort versehen und für Suchmaschinen gesperrt.
+Website von 32 Tattoo, Bern: https://32tattoo.com/
