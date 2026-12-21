@@ -540,6 +540,21 @@
   var SLOT_TXT = { de: { pick: 'Wähle oben zuerst deinen Artist, dann siehst du die freien Zeiten.', none: 'Im Moment sind hier keine Zeiten frei. Schreib deine Wunschzeit ins Feld «Deine Idee».', need: 'Bitte wähle einen Zeitslot für das Vorgespräch.' },
                    en: { pick: 'Pick your artist above first to see the available times.', none: 'There are no free times here at the moment. Please write your preferred time in the field «Your idea».', need: 'Please pick a time slot for the short call.' } };
   function mkPill(label, pressed) { var b = document.createElement('button'); b.type = 'button'; b.className = 'pill'; b.textContent = label; b.setAttribute('aria-pressed', pressed ? 'true' : 'false'); return b; }
+  /* Artists, bei denen man noch kein Vorgespräch buchen kann (config.js: talk: false), stehen beim Vorgespräch nicht zur Auswahl, bei der Terminanfrage schon. */
+  var preselecting = false;
+  function syncTalk(form) {
+    var grp = form.querySelector('[data-choice-group="artist"]'), rd = form.querySelector('[name=reden]'); if (!grp || !rd) return;
+    var talk = rd.checked, cur = grp.querySelector('input[type=hidden]').value, lost = '';
+    $all('[data-choice]', grp).forEach(function (b) { var a = CFG.artists[b.dataset.choice], off = talk && a && a.talk === false; b.hidden = !!off; if (off && b.dataset.choice === cur) lost = a.name; });
+    var note = form.querySelector('[data-talk-note]');
+    if (!note) { note = document.createElement('p'); note.className = 'hint'; note.setAttribute('data-talk-note', ''); note.hidden = true; grp.parentNode.appendChild(note); }
+    if (lost) {
+      var any = grp.querySelector('[data-choice=""]'); $all('[data-choice]', grp).forEach(function (b) { b.setAttribute('aria-pressed', b === any ? 'true' : 'false'); });
+      var hid = grp.querySelector('input[type=hidden]'); hid.value = ''; hid.dataset.label = any ? any.textContent : '';
+      note.textContent = langOf(form) === 'en' ? 'Short calls with ' + lost + ' cannot be booked online yet. Pick another artist, or choose «Request an appointment».' : 'Bei ' + lost + ' kannst du im Moment noch kein Vorgespräch online buchen. Wähle einen anderen Artist oder «Direkt Termin anfragen».';
+      note.hidden = false;
+    } else if (!talk || cur) note.hidden = true;
+  }
   function renderSlots(form, dayIdx) {
     var box = form.querySelector('[data-slots]'); if (!box) return;
     var talk = form.querySelector('[name=reden]').checked; box.hidden = !talk;
@@ -548,7 +563,7 @@
     if (!talk) return;
     var key = val(form, 'artist'), a = CFG.artists[key];
     /* Ein Artist gewählt: nur dessen Slots. «Egal, was passt»: alle freien Slots aller Artists. */
-    var keys = a ? [key] : Object.keys(CFG.artists);
+    var keys = a ? [key] : Object.keys(CFG.artists).filter(function (k) { return CFG.artists[k].talk !== false; });
     var days = [], now = new Date();
     for (var i = 1; i <= (CFG.slotDays || 14); i++) {
       var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i), list = [], iso = isoDay(d);
@@ -592,7 +607,7 @@
       grp.querySelector('input[type=hidden]').value = el.dataset.choice;
       grp.querySelector('input[type=hidden]').dataset.label = el.textContent;
       var form = el.closest('form'); if (form && form.dataset.form === 'gespraech') syncBooking(form);
-      if (form && form.dataset.form === 'termin') { if (grp.dataset.choiceGroup === 'modus') form.querySelector('[name=reden]').checked = el.dataset.choice === 'talk'; renderSlots(form); }
+      if (form && form.dataset.form === 'termin') { if (grp.dataset.choiceGroup === 'modus') form.querySelector('[name=reden]').checked = el.dataset.choice === 'talk'; if (!preselecting) syncTalk(form); renderSlots(form); }
       return;
     }
     if ((el = e.target.closest('[data-tab]'))) {
@@ -708,11 +723,14 @@
     var key = '';
     try { key = new URLSearchParams(window.location.search).get('artist') || ''; } catch (e) {}
     try { key = key || sessionStorage.getItem('artist32') || ''; } catch (e) {}
+    preselecting = true;
     $all('form[data-form]').forEach(function (form) {
       if (key) { var b = form.querySelector('[data-choice-group="artist"] [data-choice="' + key + '"]'); if (b) b.click(); }
       if (form.dataset.form === 'gespraech') syncBooking(form);
       if (form.dataset.form === 'termin') { var mode = ''; try { var q = new URLSearchParams(window.location.search).get('talk'); mode = q === '1' ? 'talk' : (q === '0' ? 'termin' : (sessionStorage.getItem('talk32') || '')); sessionStorage.removeItem('talk32'); sessionStorage.removeItem('artist32'); } catch (e) {} setMode(form, mode || 'talk'); var ref = ''; try { ref = sessionStorage.getItem('ref32') || ''; sessionStorage.removeItem('ref32'); } catch (e) {} if (ref && !PREVIEW) form.querySelector('[name=idee]').value = TXT[langOf(form)].like + ref; }
     });
+    preselecting = false;
+    $all('form[data-form="termin"]').forEach(function (form) { syncTalk(form); renderSlots(form); });
   }
   document.addEventListener('click', function (e) {
     var a = e.target.closest('a[data-artist-link],a[data-talk-link],a[data-termin-link]'); if (!a) return;

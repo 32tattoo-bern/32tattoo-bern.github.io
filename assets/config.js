@@ -24,7 +24,9 @@ window.SITE_CONFIG = {
     // slots: Zeiten für das 15-Minuten-Vorgespräch pro Wochentag (1 = Montag ... 6 = Samstag).
     // BEISPIEL-ZEITEN: bitte pro Artist anpassen. Leere Liste oder fehlender Tag = kein Slot.
     andreas: { name: 'Ändu', email: '32tattoo@bluewin.ch', booking: '', wait: '', slots: { 2: ['12:00', '12:20', '12:40'], 4: ['17:30', '17:50', '18:10'] } },
-    toebu:   { name: 'Töbu',    email: '', booking: '', wait: '', slots: { 1: ['12:00', '12:20', '12:40'], 3: ['17:30', '17:50', '18:10'] } },
+    // talk: false = bei diesem Artist kann man noch kein Vorgespräch buchen (er erscheint dort nicht zur Auswahl).
+    // Töbu: «talk: false» löschen, sobald er sich im Artist-Bereich registriert und Zeiten eingetragen hat (auch in content.py).
+    toebu:   { name: 'Töbu',    email: '', booking: '', wait: '', talk: false, slots: { 1: ['12:00', '12:20', '12:40'], 3: ['17:30', '17:50', '18:10'] } },
     fabian:  { name: 'Fabian',  email: 'fabian.o@gmx.ch', booking: '', wait: '', slots: { 3: ['12:00', '12:20', '12:40'], 5: ['17:30', '17:50', '18:10'] } },
     vanessa: { name: 'Vanessa', email: 'vanessa.a.doutora.tattoos@gmail.com', booking: '', wait: '', slots: { 2: ['17:30', '17:50', '18:10'], 6: ['12:00', '12:20', '12:40'] } },
     keenan:  { name: 'Keenan',  email: '', booking: '', wait: '', slots: { 4: ['12:00', '12:20', '12:40'], 6: ['15:00', '15:20', '15:40'] } }
