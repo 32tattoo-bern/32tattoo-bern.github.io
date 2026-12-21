@@ -17,6 +17,8 @@ window.SITE_CONFIG = {
   //          Diese Angaben sind keine Passwörter, sie dürfen in der Website stehen. Der Schutz liegt in den Regeln der Datenbank.
   //          Abschalten: die ganze Zeile löschen, dann werden Vorgespräche wieder per E-Mail angefragt.
   booking: { projectId: 'tattoo-e9172', apiKey: 'AIzaSyCV6j8IK5gzSBB7EBO0jw6WlXQ_ZraarYI' },
+  // stats: Besucherstatistik (nur Tagessummen, ohne Cookies). Ansehen: «Für Artists», Admin-Anmeldung, «Statistik». Abschalten: false.
+  stats: true,
   slotDays: 14,            // so viele Tage im Voraus werden Slots angeboten
   artists: {
     // slots: Zeiten für das 15-Minuten-Vorgespräch pro Wochentag (1 = Montag ... 6 = Samstag).

@@ -193,7 +193,7 @@
       if (!fbAuth.verified) { h += '<p class="bkhint">' + t.verify + '</p><p class="row"><button type="button" class="btn" data-bk-verified>' + t.verified + '</button><button type="button" class="btn2" data-bk-resend>' + t.resend + '</button></p></div>'; bkBox.innerHTML = h; return; }
       if (!bkWho && !fbAuth.admin) { h += (fbUi.busy ? '' : '<p class="bkhint">' + t.noArtist + '</p>') + '</div>'; bkBox.innerHTML = h; return; }
       /* Admin-Zugang (Eintrag key «admin» in der Datenbank): darf jeden Artist ansehen und für ihn Zeiten ändern oder absagen. */
-      if (fbAuth.admin) h += '<p class="bklabel">' + (bkLang() === 'en' ? 'Admin view. Whose area do you want to see?' : 'Admin-Ansicht. Wessen Bereich möchtest du sehen?') + '</p><div class="pills">' + Object.keys(CFG.artists).map(function (k) { return '<button type="button" class="pill" data-bk-who="' + k + '" aria-pressed="' + (k === bkWho) + '">' + esc(CFG.artists[k].name) + '</button>'; }).join('') + '</div>';
+      if (fbAuth.admin) h += '<p class="bklabel">' + (bkLang() === 'en' ? 'Admin view. Whose area do you want to see?' : 'Admin-Ansicht. Wessen Bereich möchtest du sehen?') + '</p><div class="pills">' + Object.keys(CFG.artists).map(function (k) { return '<button type="button" class="pill" data-bk-who="' + k + '" aria-pressed="' + (k === bkWho) + '">' + esc(CFG.artists[k].name) + '</button>'; }).join('') + '<button type="button" class="pill" data-bk-stats aria-pressed="' + bkStats + '">Statistik</button></div>' + (bkStats ? statHtml() : '');
       else h += '<p class="bklabel">' + esc(CFG.artists[bkWho].name) + '</p>';
     }
     if (!LIVE) h += '<p class="bklabel">' + t.who + '</p><div class="pills">' + Object.keys(CFG.artists).map(function (k) { return '<button type="button" class="pill" data-bk-who="' + k + '" aria-pressed="' + (k === bkWho) + '">' + esc(CFG.artists[k].name) + '</button>'; }).join('') + '</div><p class="small bknote">' + t.login + '</p>';
@@ -254,7 +254,10 @@
       if ((el = e.target.closest('[data-bk-again]'))) { var w = el.closest('.booked'), fm = w.parentNode.querySelector('form'); w.hidden = true; fm.hidden = false; renderSlots(fm); return; }
       if (!bkBox) return;
       if (e.target.closest('[data-bk-close]')) { bkClose(); return; }
-      if ((el = e.target.closest('[data-bk-who]'))) { if (LIVE && !(fbAuth && fbAuth.admin)) return; bkWho = el.dataset.bkWho; if (LIVE) { bkTab = 1; bkAsk = ''; BK.get().book = []; } bkDraw(); if (LIVE) bkFresh(); return; }
+      if (LIVE && e.target.closest('[data-bk-stats]')) { if (!(fbAuth && fbAuth.admin)) return; bkStats = true; bkWho = ''; BK.get().book = []; bkDraw(); statLoad(); return; }
+      if (LIVE && (el = e.target.closest('[data-bk-range]'))) { statRange = parseInt(el.dataset.bkRange, 10) || 30; bkDraw(); statLoad(); return; }
+      if ((el = e.target.closest('.sthit'))) { statTip(el); return; }
+      if ((el = e.target.closest('[data-bk-who]'))) { if (LIVE && !(fbAuth && fbAuth.admin)) return; bkStats = false; bkWho = el.dataset.bkWho; if (LIVE) { bkTab = 1; bkAsk = ''; BK.get().book = []; } bkDraw(); if (LIVE) bkFresh(); return; }
       if ((el = e.target.closest('[data-bk-add]'))) { bkSaveDay(el.closest('.bkday'), true); return; }
       if ((el = e.target.closest('[data-bk-del]'))) { bkSaveDay(el.closest('.bkday'), false, el.dataset.bkDel); return; }
       if ((el = e.target.closest('[data-bk-tab]'))) { bkTab = parseInt(el.dataset.bkTab, 10); bkDraw(); if (bkTab === 1) bkFresh(); return; }
@@ -270,6 +273,7 @@
       if (e.target.closest('[data-bk-reset]')) { BK.reset(); bkWho = ''; bkDraw(); return; }
     });
     document.addEventListener('change', function (e) { var row = bkBox && e.target.closest && e.target.closest('.bkday'); if (row) bkSaveDay(row); });
+    ['mouseover', 'focusin'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (!bkBox || !e.target.closest) return; var el = e.target.closest('.sthit'); if (el) statTip(el); else if (ev === 'mouseover' && !e.target.closest('.stchart')) statTip(null); }); });
     document.addEventListener('submit', function (e) { var f = e.target.closest && e.target.closest('[data-bk-login]'); if (!f) return; e.preventDefault(); e.stopPropagation(); fbLogin(f, (e.submitter && e.submitter.dataset.bkAct) || 'signin'); }, true);
   }
 
@@ -284,6 +288,119 @@
   function fsStr(v) { return { stringValue: String(v == null ? '' : v) }; }
   function fsId(b) { return b.a + '_' + b.d + '_' + b.t; }
   function fsDocName(col, id) { return FS_ROOT + '/' + col + '/' + id; }
+
+  /* ----- Besucherstatistik: zählt nur Tagessummen bei Firebase (Sammlung «stats», ein Eintrag pro Tag).
+     Keine Cookies, nichts wird im Browser gespeichert, keine Angaben zur Person. Gezählt wird nur auf 32tattoo.com,
+     nicht bei angemeldeten Artists und nicht bei Suchmaschinen-Robotern. Auswertung: Artist-Bereich, Admin-Ansicht, «Statistik».
+     Abschalten: in config.js «stats: false» eintragen. Neue Zähler müssen auch in den Regeln der Datenbank stehen. ----- */
+  var STAT_SINCE = '2026-12-21';
+  var STAT_PAGES = ['index', 'tattoos', 'tattoos-andreas', 'tattoos-toebu', 'tattoos-fabian', 'tattoos-vanessa', 'tattoos-keenan', 'stil-traditional', 'stil-japanese', 'stil-fineline', 'stil-blackgray', 'stil-coverup', 'infos', 'erstes-tattoo', 'ueber-uns', 'kontakt', 'termin', 'impressum'];
+  function statDay(d) { var v = ''; try { v = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d || new Date()); } catch (e) {} return /^\d{4}-\d\d-\d\d$/.test(v) ? v : isoDay(d || new Date()); }
+  function statOn() {
+    if (!LIVE || CFG.stats === false) return false;
+    try {
+      var test = !!window.SITE_STATS_TEST;
+      if (!test && !/(^|\.)32tattoo\.com$/.test(window.location.hostname)) return false;
+      if (!test && navigator.webdriver) return false;
+      if (/bot|crawl|spider|slurp|lighthouse|headless|preview|monitor/i.test(navigator.userAgent)) return false;
+      if (window.localStorage.getItem('b32auth')) return false;
+    } catch (e) {}
+    return true;
+  }
+  function statSend(keys) {
+    if (!keys || !keys.length || !statOn()) return;
+    try {
+      fetch(FS_URL + ':commit?key=' + FB.apiKey, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [{ update: { name: fsDocName('stats', statDay()), fields: {} }, updateMask: { fieldPaths: [] }, updateTransforms: keys.map(function (k) { return { fieldPath: k, increment: { integerValue: '1' } }; }) }] }) }).catch(function () {});
+    } catch (e) {}
+  }
+  function statView() {
+    if (!statOn()) return;
+    var path = window.location.pathname, en = /(^|\/)en\//.test(path), slug = (path.split('/').pop() || 'index').replace(/\.html$/, ''), nav = '', ref = '';
+    if (STAT_PAGES.indexOf(slug) < 0) return;
+    try { nav = (performance.getEntriesByType('navigation')[0] || {}).type || ''; } catch (e) {}
+    if (nav === 'reload' || nav === 'back_forward') return;   /* neu laden und «zurück» nicht doppelt zählen */
+    var keys = ['pv', 'p_' + slug.replace(/-/g, '_'), en ? 'l_en' : 'l_de'];
+    try { ref = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : ''; } catch (e) {}
+    if (!(ref && (ref === window.location.hostname || /(^|\.)32tattoo\.com$/.test(ref)))) {
+      /* Wer von aussen kommt, beginnt einen neuen Besuch. So braucht es keinen Merker im Browser. */
+      var q = window.location.search, ua = navigator.userAgent, src;
+      if (/[?&](gclid|gbraid|wbraid)=/.test(q) || /[?&]utm_medium=(cpc|paid)/i.test(q)) src = 'ads';
+      else if (/instagram/.test(ref) || /Instagram/.test(ua) || /[?&]utm_source=(ig|instagram)/i.test(q)) src = 'insta';
+      else if (/facebook\.|(^|\.)fb\./.test(ref) || /FBAN|FBAV/.test(ua)) src = 'facebook';
+      else if (!ref) src = 'direct';
+      else if (/(^|\.)google\./.test(ref)) src = 'google';
+      else if (/bing\.|duckduckgo\.|ecosia\.|yahoo\.|brave\.|startpage\.|qwant\.|search\.ch$/.test(ref)) src = 'search';
+      else src = 'other';
+      keys.push('v', 's_' + src, ((window.matchMedia && window.matchMedia('(max-width: 860px)').matches) || /Mobi|Android|iPhone/i.test(ua)) ? 'd_mobile' : 'd_desktop');
+    }
+    statSend(keys);
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a'); if (!a) return;
+    if (a.hasAttribute('data-talk-link')) statSend(['c_talk']);
+    else if (a.hasAttribute('data-termin-link')) statSend(['c_termin']);
+    else if (/instagram\.com/.test(a.getAttribute('href') || '')) statSend(['c_insta']);
+  }, true);
+
+  /* Auswertung für die Admin-Ansicht */
+  var bkStats = false, statData = null, statErr = '', statRange = 30;
+  var STAT_LBL = {
+    p: { index: 'Startseite', tattoos: 'Artists', tattoos_andreas: 'Ändu', tattoos_toebu: 'Töbu', tattoos_fabian: 'Fabian', tattoos_vanessa: 'Vanessa', tattoos_keenan: 'Keenan', stil_traditional: 'Stil Traditional', stil_japanese: 'Stil Japanese', stil_fineline: 'Stil Fine Line', stil_blackgray: 'Stil Black & Gray', stil_coverup: 'Stil Cover-up', infos: 'Infos', erstes_tattoo: 'Erstes Tattoo', ueber_uns: 'Über uns', kontakt: 'Kontakt', termin: 'Termin anfragen', impressum: 'Impressum & Datenschutz' },
+    s: { google: 'Google-Suche', direct: 'Direkt (Adresse, Lesezeichen, QR-Code)', insta: 'Instagram', facebook: 'Facebook', search: 'Andere Suchmaschinen', ads: 'Google-Anzeige', other: 'Andere Websites' },
+    d: { mobile: 'Handy', desktop: 'Computer oder Tablet' },
+    l: { de: 'Deutsch', en: 'Englisch' }
+  };
+  function statDays() {
+    var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(statDay()), base = Date.UTC(+m[1], +m[2] - 1, +m[3], 12), out = [], i, d;
+    for (i = statRange - 1; i >= 0; i--) { d = new Date(base - i * 864e5).toISOString().slice(0, 10); if (d >= STAT_SINCE) out.push(d); }
+    return out;
+  }
+  function statLoad() {
+    statData = null; statErr = '';
+    var days = statDays();
+    return fbReq(FS_URL + ':batchGet', { method: 'POST', body: JSON.stringify({ documents: days.map(function (d) { return fsDocName('stats', d); }) }) }, true).then(function (rows) {
+      var o = {}; (rows || []).forEach(function (r) { if (!r.found) return; var f = r.found.fields || {}, x = {}; Object.keys(f).forEach(function (k) { x[k] = parseInt(f[k].integerValue || '0', 10) || 0; }); o[r.found.name.split('/').pop()] = x; });
+      statData = o;
+    }, function (er) { statErr = (er && er.status === 403) ? 'Die Statistik ist nur für den Admin-Zugang sichtbar.' : 'Die Statistik konnte nicht geladen werden. Bitte später nochmals versuchen.'; }).then(function () { if (bkBox) bkDraw(); });
+  }
+  function statNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '’'); }
+  function statDate(d, long) { var p = d.split('-'), wd = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][new Date(Date.UTC(+p[0], +p[1] - 1, +p[2], 12)).getUTCDay()]; return (long ? wd + ' ' : '') + (+p[2]) + '.' + (+p[1]) + '.'; }
+  function statHtml() {
+    var h = '<div class="st"><div class="bktabs">' + [7, 30, 90].map(function (n) { return '<button type="button" class="pill" data-bk-range="' + n + '" aria-pressed="' + (statRange === n) + '">' + n + ' Tage</button>'; }).join('') + '</div>';
+    if (statErr) return h + '<p class="bkmsg" role="alert">' + esc(statErr) + '</p></div>';
+    if (!statData) return h + '<p class="bkempty">Statistik wird geladen …</p></div>';
+    var days = statDays(), sum = {}, max = 0, g = function (d, k) { return (statData[d] || {})[k] || 0; };
+    days.forEach(function (d) { var x = statData[d] || {}; Object.keys(x).forEach(function (k) { sum[k] = (sum[k] || 0) + x[k]; }); if (g(d, 'v') > max) max = g(d, 'v'); });
+    var S = function (k) { return sum[k] || 0; };
+    h += '<p class="small bknote">' + (days.length ? statDate(days[0]) + ' bis ' + statDate(days[days.length - 1]) + new Date().getFullYear() : '') + ' · gezählt wird seit dem ' + statDate(STAT_SINCE) + STAT_SINCE.slice(0, 4) + '</p>';
+    h += '<div class="sttiles">' + [['Besuche', 'v'], ['Seitenaufrufe', 'pv'], ['Klicks «Termin anfragen»', 'c_termin'], ['Klicks «Vorgespräch»', 'c_talk'], ['Klicks auf Instagram', 'c_insta'], ['Abgeschickte Terminanfragen', 'a_anfrage'], ['Gebuchte Vorgespräche', 'a_buchung']].map(function (t) { return '<div class="sttile"><span>' + t[0] + '</span><b>' + statNum(S(t[1])) + '</b></div>'; }).join('') + '</div>';
+    /* Säulen: Besuche pro Tag */
+    var W = Math.max(280, Math.min(720, ((bkBox && bkBox.clientWidth) || 760) - 40)), H = W < 500 ? 190 : 220, L = 34, R = 6, T = 10, B = 24, pw = W - L - R, ph = H - T - B, n = days.length || 1, slot = pw / n, bw = Math.max(2, Math.min(24, slot - (slot > 8 ? 3 : 1)));
+    var step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].filter(function (x) { return x * 4 >= Math.max(max, 4); })[0] || 10000, top = step * 4;
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Besuche pro Tag als Säulen. Die Zahlen stehen in der Tabelle darunter.">';
+    [0, 1, 2, 3, 4].forEach(function (i) { var y = T + ph - ph * i / 4; svg += '<line class="stgrid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/><text class="sttick" x="' + (L - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + statNum(step * i) + '</text>'; });
+    var every = n <= 10 ? (W < 500 && n > 7 ? 2 : 1) : n <= 31 ? 7 : (W < 500 ? 28 : 14);
+    days.forEach(function (d, i) {
+      var v = g(d, 'v'), bh = v ? Math.max(2, ph * v / top) : 0, x = L + slot * i + (slot - bw) / 2, y = T + ph - bh, r = Math.min(4, bw / 2, bh);
+      if (bh) svg += '<path class="stbar" d="M' + x + ' ' + (y + bh) + 'V' + (y + r) + 'q0 -' + r + ' ' + r + ' -' + r + 'h' + (bw - 2 * r) + 'q' + r + ' 0 ' + r + ' ' + r + 'V' + (y + bh) + 'z"/>';
+      if ((n - 1 - i) % every === 0) svg += '<text class="sttick" x="' + (L + slot * i + slot / 2) + '" y="' + (H - 6) + '" text-anchor="middle">' + statDate(d) + '</text>';
+      svg += '<rect class="sthit" tabindex="0" x="' + (L + slot * i) + '" y="' + T + '" width="' + slot + '" height="' + ph + '" data-tip="' + esc(statDate(d, true) + ': ' + statNum(v) + (v === 1 ? ' Besuch' : ' Besuche') + ', ' + statNum(g(d, 'pv')) + (g(d, 'pv') === 1 ? ' Seitenaufruf' : ' Seitenaufrufe')) + '" data-x="' + ((L + slot * i + slot / 2) / W * 100).toFixed(2) + '"/>';
+    });
+    h += '<h3 class="sth">Besuche pro Tag</h3><div class="stchart">' + svg + '</svg><div class="sttip" hidden></div></div>';
+    h += '<details class="sttab"><summary>Als Tabelle</summary><table><thead><tr><th>Tag</th><th>Besuche</th><th>Seitenaufrufe</th></tr></thead><tbody>' + days.slice().reverse().map(function (d) { return '<tr><td>' + statDate(d, true) + '</td><td>' + statNum(g(d, 'v')) + '</td><td>' + statNum(g(d, 'pv')) + '</td></tr>'; }).join('') + '</tbody></table></details>';
+    /* Listen mit Balken */
+    var list = function (title, pre, note) {
+      var rows = Object.keys(STAT_LBL[pre]).map(function (k) { return [STAT_LBL[pre][k], S(pre + '_' + k)]; }).filter(function (r) { return r[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; }), mx = rows.length ? rows[0][1] : 1, tot = rows.reduce(function (a, r) { return a + r[1]; }, 0);
+      return '<h3 class="sth">' + title + '</h3>' + (note ? '<p class="small bknote stnote">' + note + '</p>' : '') + (rows.length ? '<ul class="strows">' + rows.map(function (r) { return '<li><span class="stl">' + esc(r[0]) + '</span><span class="sttrack"><i style="width:' + Math.max(1, r[1] / mx * 100).toFixed(1) + '%"></i></span><b title="' + Math.round(r[1] / tot * 100) + ' %">' + statNum(r[1]) + '</b></li>'; }).join('') + '</ul>' : '<p class="bkempty">Noch keine Zahlen in diesem Zeitraum.</p>');
+    };
+    h += list('Beliebteste Seiten', 'p', 'Seitenaufrufe, Deutsch und Englisch zusammen') + list('Woher die Besuche kommen', 's') + list('Gerät', 'd') + list('Sprache', 'l', 'Seitenaufrufe');
+    return h + '<p class="small bknote">Nicht mitgezählt werden angemeldete Artists (auf dem Gerät, auf dem sie angemeldet sind) und Suchmaschinen-Roboter. Ein Besuch beginnt, wenn jemand von aussen auf die Website kommt.</p></div>';
+  }
+  function statTip(el) {
+    var box = bkBox && bkBox.querySelector('.sttip'); if (!box) return;
+    if (!el) { box.hidden = true; return; }
+    box.textContent = el.getAttribute('data-tip'); box.hidden = false; var x = parseFloat(el.getAttribute('data-x')); box.style.left = Math.min(82, Math.max(18, x)) + '%';
+  }
   var fbP = null;
   function fbEnsure() { return fbP || (fbP = fbLoad()); }
   function fbLoad() {
@@ -381,7 +498,7 @@
   function fbSendVerify(quiet) { return fbReq(ID_URL + 'sendOobCode', { method: 'POST', body: JSON.stringify({ requestType: 'VERIFY_EMAIL', idToken: fbAuth.idToken }) }).then(function () { if (quiet !== true) fbBusy(false, ''); }, function () { if (quiet !== true) fbBusy(false, BKT[bkLang()].netFail); }); }
   function fbCheckVerified() { fbBusy(true, ''); fbAfterAuth().then(function () { fbBusy(false, ''); }, function () { fbBusy(false, BKT[bkLang()].netFail); }); }
   function fbForgot() { var t = BKT[bkLang()], f = bkBox.querySelector('[name=email]'), email = f ? f.value.trim().toLowerCase() : ''; if (!email) { fbBusy(false, t.email + '?'); return; } fbReq(ID_URL + 'sendOobCode', { method: 'POST', body: JSON.stringify({ requestType: 'PASSWORD_RESET', email: email }) }).then(function () { fbBusy(false, t.resetSent); }, function () { fbBusy(false, t.resetSent); }); }
-  function fbSignOut() { fbStore(null); bkWho = ''; BK.get().book = []; fbBusy(false, ''); }
+  function fbSignOut() { bkStats = false; statData = null; fbStore(null); bkWho = ''; BK.get().book = []; fbBusy(false, ''); }
   function fbRestore() {
     var rt = null; try { rt = window.localStorage.getItem('b32auth'); } catch (e) {} if (!rt) return;
     fbAuth = { refreshToken: rt, idToken: '', email: '', at: 0, verified: false }; fbBusy(true, '');
@@ -536,7 +653,7 @@
         picsForDb(fiB).then(function (pics) {
           if (!pics.length) { mailHint(); return fbBook(bk, []); }
           return fbBook(bk, pics).catch(function (er) { if (er && er.status === 409) throw er; mailHint(); return fbBook(bk, []); });
-        }).then(function () { BK.get().taken[bk.a + '_' + bk.d + '_' + bk.t] = 1; fbNotify(bk, fiB); bkBooked(form, bk); })
+        }).then(function () { BK.get().taken[bk.a + '_' + bk.d + '_' + bk.t] = 1; fbNotify(bk, fiB); bkBooked(form, bk); statSend(['a_buchung']); })
           .catch(function (er) {
             if (er && er.status === 409) { se.textContent = BKT[en ? 'en' : 'de'].gone; fbLoad().then(function () { renderSlots(form); }); }
             else { se.textContent = t.fail; showResult(form, to, subj, body); }
@@ -547,7 +664,7 @@
       var btn = form.querySelector('button[type=submit]'), errEl = form.querySelector('.err'), fi = form.querySelector('[name=referenz]');
       var hasFiles = !!(fi && fi.files && fi.files.length);
       var fields = { _subject: subj, _template: 'table', _captcha: 'false', Name: val(form, 'name'), Kontakt: kon, Artist: key ? artistName(key, t) : t.any, Art: talk ? 'Vorgespräch' : 'Termin', Slot: slot || '-', Idee: val(form, 'idee') || '-' };
-      function done() { form.hidden = true; var sp = form.parentNode.querySelector('.sent'); sp.hidden = false; sp.setAttribute('tabindex', '-1'); sp.focus(); }
+      function done() { statSend(['a_anfrage']); form.hidden = true; var sp = form.parentNode.querySelector('.sent'); sp.hidden = false; sp.setAttribute('tabindex', '-1'); sp.focus(); }
       function failed() { errEl.textContent = t.fail; showResult(form, to, subj, body); }
       function reset() { btn.disabled = false; btn.textContent = t.send; }
       btn.disabled = true; btn.textContent = t.sending;
@@ -897,5 +1014,5 @@
   });
   try { console.log('%c32 Tattoo%c  As ancient as time, as modern as tomorrow.  (Tipp: einmal «32» tippen. Oder «1997». Oder «ink». Oder «dia».)', 'background:#C23028;color:#fff;font-weight:700;padding:2px 8px', ''); } catch (e) {}
 
-  status(); setInterval(status, 60000); preselect();
+  status(); setInterval(status, 60000); preselect(); statView();
 })();
